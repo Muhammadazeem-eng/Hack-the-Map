@@ -1,0 +1,299 @@
+# PRD: Arrels street guide (Hack the Map)
+
+Source: the Arrels Fundació challenge brief (13 pages), the current Jotform collection form, the current digital guide, and the interview answers recorded in section 2.
+
+## 1. What we are building and why
+
+Arrels Fundació publishes *Sobrevivir en la calle en Barcelona*, a guide to direct-access resources for people sleeping rough: places anyone can use without a referral from a social worker. Today the guide is maintained by hand across Jotform, Excel, Word and WordPress. That is slow, duplicates work, lets print and web disagree, and leaves the printed guide out of date for most of the year.
+
+We are building one web application where information is entered once, validated by Arrels, and then feeds both a public digital guide and automatically generated printable guides.
+
+Wrong information can send a person across the city for nothing. The rule that shapes every design decision: **nothing becomes public until an Arrels staff member validates it, and automation never replaces that step.**
+
+### Users
+
+| User | Needs |
+| --- | --- |
+| People living on the street | Useful, plain, current information. Many have no phone, data or digital skills, and may not read Catalan or Spanish. |
+| Arrels staff and volunteers, other organisations | Advise people face to face; hand them a printed guide tailored to their needs. |
+| General public | Find out where to send someone who needs help. |
+| Organisations listed in the guide | Send and correct their own information. |
+| Arrels staff who maintain the guide | Collect, review, validate, organise and publish with little effort. |
+
+## 2. Decisions from the interview
+
+| Topic | Decision |
+| --- | --- |
+| Build time | 3 to 4 hours, and the full MVP flow must work. Every choice below favours the simplest thing that satisfies the brief. |
+| Languages | Spanish, Catalan and English for the public guide and the PDF. Spanish is the source language and the fallback. The back office is in Spanish only. |
+| Staff sign-in | Email and password, accounts stored in our database. No public sign-up. |
+| Seed data | About 20 real resources taken from the current public guide. This is demo data and must be validated by Arrels before real use. |
+| Brand | Maroon `#8A2003`, cardboard tone, logo in black and white. Brand fonts (Stag Sans, Stag, Tw Cen MT) are commercial and we hold no licence files, so we use Atkinson Hyperlegible and keep the font swappable. |
+| Stack | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Neon Postgres. |
+
+Open items that do not block the build:
+
+- The Arrels logo PNG has not been added to the repository. Until it is placed at `public/brand/arrels-logo.png`, the header shows the text "Arrels Fundació".
+- The Excel export from Jotform is not available. Field names come from the live form instead.
+
+## 3. Scope
+
+The work is split into three phases that match the three blocks of the brief, after a short foundation phase.
+
+### Phase 0: Foundation
+
+Database schema, staff authentication, design tokens, translations, seed data.
+
+### Phase 1: Back office (information management)
+
+| ID | Requirement |
+| --- | --- |
+| B1 | A centralised Postgres database stores every resource and service. |
+| B2 | Staff can create, view and edit resource records. |
+| B3 | One resource offers several services. Each service has its own opening hours and access conditions. |
+| B4 | Internal-use fields are stored separately from public fields and never reach a public page, the PDF or a public API response. |
+| B5 | Resources and services can be deactivated and reactivated without deleting anything. |
+| B6 | Staff enter and edit information directly in the back office. |
+| B7 | Organisations submit or update their information through a form at a shareable URL that is not linked from the public guide. |
+| B8 | Submissions from both channels appear in the same review queue. |
+| B9 | An entry can be saved as a draft or marked as pending review. |
+| B10 | Staff can review and edit an entry before validating it. |
+| B11 | Only entries validated by staff are public. |
+| B12 | A pending change never replaces information that is already published. The published version stays live until the change is validated. |
+| B13 | Only signed-in staff can open the back office or run any action that changes data. |
+
+### Phase 2: Digital guide (front office)
+
+| ID | Requirement |
+| --- | --- |
+| F1 | An interactive map of Barcelona shows every published, active resource. |
+| F2 | Selecting a marker shows that resource's information without leaving the map. |
+| F3 | The same resources are available as a list. |
+| F4 | Filters by service type, by district, and by both together. Several values can be selected in each. |
+| F5 | Resources in the Social Services block stay visible whatever filters are selected. |
+| F6 | Each resource has an information sheet: name, address and map location, contact details, services offered, opening days and hours for each service, access conditions and notes, a Google Maps link, information on services adapted for women, and whether pets are allowed. |
+| F7 | A download button on the guide produces the complete guide or the current filtered selection, without visiting the back office. |
+| F8 | Viewing and downloading need no registration. |
+| F9 | The guide runs at its own URL and can be embedded in or linked from the Arrels WordPress site. |
+
+### Phase 3: Print guide generation
+
+| ID | Requirement |
+| --- | --- |
+| P1 | Generate and download a PDF of the complete guide. |
+| P2 | Generate a personalised PDF from the filters selected in the digital guide. |
+| P3 | Each resource in the PDF shows how to find it, its services, opening hours and access conditions. |
+| P4 | The PDF contains a clear, legible map of the selected resources. |
+| P5 | The PDF always contains the Social Services block. |
+| P6 | The PDF shows the date it was generated. |
+| P7 | The PDF is built from the information published at that moment, with no manual step. |
+| P8 | The PDF stays legible when printed in black and white. |
+
+### Cross-cutting requirements
+
+| ID | Requirement |
+| --- | --- |
+| X1 | Works on phones, tablets and computers, designed for a 375px screen first. |
+| X2 | Plain language, clear icons with text labels, body text at least 16px, text contrast at least 4.5:1. |
+| X3 | No information is carried by colour alone. Status, service type and map markers also use text, icons or numbers. |
+| X4 | Every control is usable with a keyboard and has a visible focus ring. Touch targets are at least 44 by 44px. |
+| X5 | Arrels maroon, cardboard tone, logo and the slogan #nadiedurmiendoenlacalle. |
+| X6 | No personal data is collected from people who consult the guide: no accounts, no analytics cookies, no tracking. |
+| X7 | Free or low-cost technology, data that is easy to export, and documentation that lets others continue the project. |
+
+## 4. How it works
+
+### Publishing model
+
+Requirements B9 to B12 are met with two layers of data.
+
+- **Live tables** (`resources`, `services`, `service_hours`) hold only validated information. The public guide and the PDF read these tables and nothing else.
+- **Revisions** (`revisions`) hold proposed content as a JSON snapshot of a whole resource and its services. A revision has a source (`staff` or `external`) and a status.
+
+```
+draft ──► pending ──► published      (staff validate; live tables are rewritten)
+              └─────► rejected       (staff reject with a note)
+```
+
+Only `publishRevision()` writes resource content into the live tables. It runs in one transaction, creates the resource row on first publish, replaces the services and hours, sets `last_reviewed_at`, and refreshes the public cache. Published revisions are kept, which gives a version history for free.
+
+Activating or deactivating a resource or service is a flag on the live row. It is not a content change, so staff can do it directly.
+
+### External form
+
+- `/{locale}/submit` creates a revision for a new resource.
+- `/{locale}/submit/{token}` opens the form pre-filled with the published data of one resource, using that resource's secret `edit_token`. Staff copy this link from the back office and send it to the organisation.
+- Both pages are marked `noindex` and are not linked from the guide. Every submission becomes a `pending` revision. Nothing an outside party sends can reach the public guide without validation.
+
+### Filters and the Social Services rule
+
+Filter state lives in the URL, for example `/es?types=shower,luggage-storage&districts=ciutat-vella,sant-marti&view=list`. That makes any selection shareable as a link and lets the PDF route accept the same parameters.
+
+`getGuide(filters)` returns two lists: `matches` (resources that fit the filters) and `socialServices` (every published resource with a service whose type has `always_visible = true`). The list view, the map and the PDF each render both lists, so F5 and P5 hold in one place.
+
+### Print map
+
+The PDF needs a map that is legible in black and white and does not depend on a map tile service. It is drawn as vector outlines of Barcelona's ten districts with numbered markers. The numbers match the numbered resource entries that follow.
+
+## 5. Technology
+
+| Concern | Choice | Reason |
+| --- | --- | --- |
+| Database access | Drizzle ORM with `pg` (node-postgres) and `attachDatabasePool` from `@vercel/functions` | Neon's recommended driver for Vercel. Supports the transaction that publishing needs. The app uses the pooled `DATABASE_URL`; `drizzle-kit` uses `DATABASE_URL_UNPOOLED`. Already wired in `src/db/index.ts`. |
+| Validation | Zod | One schema shared by the back office form, the external form and `publishRevision()`. |
+| Authentication | `bcryptjs` for password hashes, `jose` for a signed session cookie | Small, no outside service, no cost. |
+| Map | Leaflet with `react-leaflet` and OpenStreetMap tiles | Free and open source. |
+| PDF | `@react-pdf/renderer` in a route handler | Real PDF download generated on the server from live data. |
+| Icons | `lucide-react` | SVG icons, never emoji. |
+| Translations | JSON dictionaries in `src/i18n/` and a `[locale]` route segment | No library to learn in a short build. |
+| Tests | Vitest for pure functions | Fast to set up. |
+| Hosting | Vercel free tier and Neon free tier | No launch cost for a guide of this size. |
+
+## 6. Files and interfaces
+
+### Routes
+
+| Path | File | Purpose |
+| --- | --- | --- |
+| `/` | `src/proxy.ts` | Redirects to `/es`. |
+| `/{locale}` | `src/app/(public)/[locale]/page.tsx` | Guide: filters, map, list, download button. |
+| `/{locale}/resource/{slug}` | `src/app/(public)/[locale]/resource/[slug]/page.tsx` | Resource information sheet. |
+| `/{locale}/submit` and `/{locale}/submit/{token}` | `src/app/(public)/[locale]/submit/[[...token]]/page.tsx` | External form. |
+| `/api/guide/pdf` | `src/app/api/guide/pdf/route.ts` | PDF download. Accepts `locale`, `types`, `districts`. |
+| `/admin/login` | `src/app/(admin)/admin/login/page.tsx` | Staff sign-in. |
+| `/admin` | `src/app/(admin)/admin/(protected)/page.tsx` | Review queue and counts. |
+| `/admin/resources` | `src/app/(admin)/admin/(protected)/resources/page.tsx` | All resources with status and active flag. |
+| `/admin/resources/new`, `/admin/resources/{id}` | `src/app/(admin)/admin/(protected)/resources/[id]/page.tsx` | Create and edit. |
+| `/admin/revisions/{id}` | `src/app/(admin)/admin/(protected)/revisions/[id]/page.tsx` | Review one revision: compare, edit, validate or reject. |
+
+### Database (`src/db/schema.ts`)
+
+| Table | Key columns |
+| --- | --- |
+| `staff_users` | `id`, `email` (unique), `name`, `password_hash` |
+| `service_types` | `id`, `slug`, `name` (i18n), `icon`, `always_visible`, `sort_order` |
+| `resources` | `id`, `slug`, `name`, `address`, `postal_code`, `district`, `lat`, `lng`, `phone`, `email`, `website`, `how_to_get_there` (i18n), `notes` (i18n), `is_active`, `edit_token`, `last_reviewed_at`; internal only: `internal_notes`, `contact_person`, `contact_email` |
+| `services` | `id`, `resource_id`, `service_type_id`, `description` (i18n), `access_conditions` (i18n), `requires_appointment`, `appointment_info` (i18n), `women_specific` (`none`, `exclusive`, `separate`), `women_info` (i18n), `pets_policy` (`allowed`, `at_door`, `not_allowed`, `unknown`), `hours_note` (i18n), `is_active`, `sort_order` |
+| `service_hours` | `id`, `service_id`, `weekday` (1 to 7), `opens`, `closes` |
+| `revisions` | `id`, `resource_id` (null for a new resource), `source`, `status`, `payload` (JSON), `submitter_name`, `submitter_email`, `review_note`, `created_by`, `reviewed_by`, `created_at`, `reviewed_at` |
+
+An i18n column is JSON of the form `{ "es": "...", "ca": "...", "en": "..." }`. Only `es` is required.
+
+### Modules
+
+```ts
+// src/lib/validation/resource.ts
+export const resourceInputSchema: z.ZodType<ResourceInput>;
+export type ResourceInput = { /* resource fields plus services[] with hours[] */ };
+
+// src/lib/revisions.ts            (staff only, except saveRevision with source "external")
+saveRevision(input: ResourceInput, opts: {
+  status: "draft" | "pending"; source: "staff" | "external";
+  resourceId?: string; revisionId?: string; staffId?: string;
+  submitter?: { name: string; email: string };
+}): Promise<{ id: string }>;
+publishRevision(revisionId: string, staffId: string): Promise<{ resourceId: string }>;
+rejectRevision(revisionId: string, staffId: string, note: string): Promise<void>;
+setResourceActive(resourceId: string, active: boolean): Promise<void>;
+setServiceActive(serviceId: string, active: boolean): Promise<void>;
+
+// src/lib/guide/filters.ts
+export type GuideFilters = { types: string[]; districts: string[] };
+parseFilters(params: Record<string, string | string[] | undefined>): GuideFilters;
+filtersToQuery(filters: GuideFilters): string;
+
+// src/lib/guide/queries.ts        (the only module public pages and the PDF may read data from)
+getGuide(filters: GuideFilters): Promise<{ matches: PublicResource[]; socialServices: PublicResource[] }>;
+getPublicResource(slug: string): Promise<PublicResource | null>;
+getServiceTypes(): Promise<ServiceType[]>;
+
+// src/lib/auth.ts
+signIn(email: string, password: string): Promise<boolean>;
+signOut(): Promise<void>;
+getSession(): Promise<{ staffId: string; name: string } | null>;
+requireStaff(): Promise<{ staffId: string; name: string }>;   // redirects to /admin/login
+
+// src/lib/i18n.ts
+export const locales = ["es", "ca", "en"] as const;
+getDictionary(locale: Locale): Promise<Dictionary>;
+pick(text: I18nText | null, locale: Locale): string;          // falls back to Spanish
+```
+
+`PublicResource` is a type with no internal field in it. Because public pages can only import from `src/lib/guide/queries.ts`, an internal field cannot leak by accident.
+
+## 7. Out of scope for the MVP
+
+The brief lists these as additional features. The data model leaves room for each, and none is built now.
+
+- Alerts and reminders for resources that need review. (`last_reviewed_at` is stored and shown.)
+- A screen for browsing version history. (Published revisions are kept.)
+- Automatic flags for incomplete fields, inconsistencies and duplicates.
+- Statistics, and export to Excel or CSV.
+- Search by name or keyword.
+- Filters for services adapted for women and for pets. (Both are stored and shown on the sheet.)
+- Open or closed status at the time of consultation. (Hours are stored in structured form so this can be added.)
+- Directions from a given location. (The sheet links to Google Maps.)
+- Offline use.
+- A choice of print formats, short and extended versions, selection of individual resources, and a QR code.
+- Machine translation. Staff type translations by hand; anything missing falls back to Spanish.
+- Editing the list of service types or districts in the back office. Both are seeded.
+- Staff account management screens. The first account is created by the seed script.
+- Importing the Jotform Excel file.
+
+## 8. Acceptance criteria
+
+**Phase 1**
+
+1. Opening any `/admin` page without a session redirects to `/admin/login`. A wrong password shows an error and creates no session.
+2. Staff can create a resource with two services, each with different opening hours and access conditions, and save it as a draft.
+3. A draft or pending resource does not appear on the public guide, on its sheet URL, or in the PDF.
+4. After "Validate and publish", the resource appears on the public guide without a redeploy.
+5. Editing a published resource and saving as pending leaves the public sheet unchanged. After validation, the public sheet shows the new content.
+6. A submission from `/es/submit` appears in the review queue marked as external. A submission from a token link opens pre-filled and appears as a change to that resource.
+7. Text typed into "internal notes" appears nowhere in the HTML of any public page or in the PDF.
+8. Deactivating a resource removes it from the guide and the PDF. Reactivating brings it back with all its data.
+
+**Phase 2**
+
+9. The map shows one numbered marker per published resource. Selecting a marker shows the resource name, its services and a link to the sheet.
+10. The list view shows the same resources as the map.
+11. Selecting "Showers" with "Ciutat Vella" and "Sant Martí" shows only resources with a shower service in those two districts, plus the Social Services block.
+12. With any combination of filters, every Social Services resource is still shown.
+13. The sheet shows all nine items listed in F6. Opening hours are shown per service.
+14. The guide works at 375px width with no horizontal scrolling. Every control is reachable by keyboard with a visible focus ring.
+15. Switching language changes the interface and any translated content. Untranslated content appears in Spanish.
+16. The guide page loads inside an `<iframe>` on another origin.
+
+**Phase 3**
+
+17. The download button with no filters returns a PDF of every published resource.
+18. With filters applied, the PDF contains the same resources as the screen, plus the Social Services block.
+19. The PDF has a map with numbered markers that match the numbered entries, and it shows the generation date.
+20. Printed in greyscale, every piece of information in the PDF is still readable.
+21. After a change is validated, the next PDF contains it.
+
+## 9. End-to-end verification
+
+Run this before the demo, on the deployed site, starting from a seeded database.
+
+1. Open `/es/submit` in a private window. Submit a new resource named "Recurso de prueba" in Ciutat Vella with a shower service open Monday to Friday, 9:00 to 12:00. Type "NOTA INTERNA 123" in the notes for Arrels field.
+2. Open `/es`. Confirm "Recurso de prueba" is not shown.
+3. Sign in at `/admin/login`. Confirm the submission is in the review queue, marked as external.
+4. Open it, set its position on the map, change the closing time to 13:00, and choose "Validate and publish".
+5. Open `/es`. Confirm the resource has a marker on the map and a row in the list.
+6. Open its sheet. Confirm the hours read 9:00 to 13:00 and that "NOTA INTERNA 123" is not on the page or in the page source.
+7. On the guide, select the "Showers" filter and the "Ciutat Vella" district. Confirm the resource is shown, resources without showers are hidden, and the Social Services block is still shown.
+8. Press the download button. Confirm the PDF contains the resource, a map with numbered markers, the Social Services block and today's date, and does not contain "NOTA INTERNA 123".
+9. In the back office, edit the resource, change the phone number, and save as pending. Confirm the public sheet still shows the old number. Validate the change and confirm the sheet shows the new number.
+10. Deactivate the resource. Confirm it is gone from the guide and from a new PDF.
+
+The build is done when all ten steps pass, `npm run lint`, `npm run test` and `npm run build` succeed, and every criterion in section 8 is met.
+
+## 10. After the hackathon
+
+What the brief asks us to tell Arrels:
+
+- **Cost to launch.** Vercel and Neon free tiers are enough for this traffic and data size. A custom domain is the only likely cost.
+- **Maintenance.** Staff manage content in the back office. A developer is needed only for new features or dependency updates.
+- **Data ownership.** Everything is in one Postgres database that can be exported with `pg_dump` at any time.
+- **Next steps, in order of value.** Review reminders, open-now status, a QR code on the PDF, search, women and pets filters, Excel export, reviewed machine translation for more languages, offline use.

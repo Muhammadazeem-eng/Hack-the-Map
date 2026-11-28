@@ -166,7 +166,18 @@ Not required for the MVP, but the design should leave room for them.
 | Database | Neon (serverless Postgres) |
 | Linting | ESLint |
 
-Still to be decided by the team: the database access layer (ORM or query builder), the map library, the PDF generator and back office authentication.
+Planned additions, installed during the build: Drizzle ORM, Zod, Leaflet with OpenStreetMap, `@react-pdf/renderer`, and email and password sign-in for staff.
+
+## Project documents
+
+| File | What it is |
+| --- | --- |
+| [PRD.md](PRD.md) | The spec: requirements, data model, interfaces, what is out of scope, acceptance criteria and the end-to-end check |
+| [PLAN.md](PLAN.md) | Numbered implementation tasks by phase, with the files each one touches |
+| [TASKS.md](TASKS.md) | Checklist to tick off during the build |
+| [design-system/hack-the-map/MASTER.md](design-system/hack-the-map/MASTER.md) | Colours, typography, components and accessibility rules |
+| [CLAUDE.md](CLAUDE.md) | Instructions Claude Code reads every session |
+| [.claude/](.claude/) | Rules, review agents and skills for Claude Code |
 
 ## Getting started
 
@@ -176,13 +187,16 @@ Requirements: Node.js 20 or later, and npm.
 git clone https://github.com/Muhammadazeem-eng/Hack-the-Map.git
 cd Hack-the-Map
 npm install
-cp .env.example .env.local
+npm i -g neon@latest
+neon login
+neon link        # choose the team's Neon project
+neon env pull    # writes the connection strings into .env.local
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. To confirm the database is reachable, open http://localhost:3000/api/health; it should return `{"ok":true,...}`.
 
-Put your Neon connection string in `.env.local`. This file is ignored by git; never commit real credentials.
+`.env.local` is ignored by git; never commit real credentials. You need access to the team's Neon project before `neon link` will list it.
 
 ### Scripts
 

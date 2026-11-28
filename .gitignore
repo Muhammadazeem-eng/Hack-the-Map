@@ -34,9 +34,14 @@ yarn-error.log*
 .env*
 !.env.example
 
+# personal Claude notes and settings
+CLAUDE.local.md
+.claude/settings.local.json
+
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.neon

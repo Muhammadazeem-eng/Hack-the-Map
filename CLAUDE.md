@@ -1,0 +1,41 @@
+# Hack the Map: Arrels street guide
+
+One app with three connected parts: a staff back office, a public guide with a map, and PDF generation. Spec: @PRD.md. Work order: PLAN.md. Progress: TASKS.md, tick tasks as they are finished.
+
+## Commands
+
+```bash
+npm run dev        # development server
+npm run lint       # ESLint
+npm run build      # production build; run before saying work is done
+npm run test       # Vitest            (exists after PLAN task 1)
+npm run db:push    # apply schema      (exists after PLAN task 1)
+npm run db:seed    # load demo data    (exists after PLAN task 1)
+```
+
+## Rules that must never be broken
+
+- Nothing is public until staff validate it. Only `publishRevision()` in `src/lib/revisions.ts` writes resource content to the live tables.
+- Public pages and the PDF read data only through `src/lib/guide/queries.ts`. Never import `src/db` in anything under `src/app/(public)`, `src/app/api/guide` or `src/components/guide`.
+- Internal fields (`internal_notes`, `contact_person`, `contact_email`, `edit_token`) never appear in `PublicResource`.
+- Social Services resources are shown with every filter combination, on screen and in the PDF.
+- Every server action that changes data calls `requireStaff()` first. The one exception is the external form action, which can only create a `pending` revision.
+- Collect no data about people who use the guide: no analytics, no tracking, no accounts.
+
+## Gotchas in this stack
+
+- This is Next.js 16 and it differs from older versions. Read the bundled docs in `node_modules/next/dist/docs/01-app/` before using an API you are unsure about.
+- `cacheComponents` is on. Reading the database, `cookies()`, or `searchParams` outside `<Suspense>` or `"use cache"` fails the build. Cached guide queries use `cacheTag("guide")`; publishing calls `updateTag("guide")`.
+- `params` and `searchParams` are Promises. Await them.
+- Middleware is named `src/proxy.ts`.
+- Tailwind 4 has no `tailwind.config`. Tokens live in `@theme` in `src/app/globals.css`.
+- Leaflet needs `window`. Load the map with `next/dynamic` and `ssr: false` from a client component.
+- Database: the app connects with `pg` over the pooled `DATABASE_URL` (`src/db/index.ts`). `drizzle-kit` must use `DATABASE_URL_UNPOOLED`. Env values come from `neon env pull`; never write them by hand or print them.
+- Translatable columns are JSON `{ es, ca, en }`. Read them with `pick()`; Spanish is the fallback.
+
+## More detail
+
+- Code style: `.claude/rules/code-style.md`
+- Design and accessibility: `.claude/rules/design.md` and `design-system/hack-the-map/MASTER.md`
+- Security and privacy: `.claude/rules/security.md`
+- Testing: `.claude/rules/testing.md`
