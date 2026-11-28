@@ -31,6 +31,8 @@
     "resultsOne": "1 place",
     "resultsHeading": "Places",
     "mapHeading": "Map of places",
+    "showMyLocation": "Show where I am",
+    "youAreHere": "You are here",
     "showList": "See the list",
     "showMap": "See the map",
     "mapNumber": "Number {n} on the map",

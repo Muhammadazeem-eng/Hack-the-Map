@@ -31,6 +31,8 @@
     "resultsOne": "1 recurso",
     "resultsHeading": "Recursos",
     "mapHeading": "Mapa de recursos",
+    "showMyLocation": "Mostrar dónde estoy",
+    "youAreHere": "Estás aquí",
     "showList": "Ver la lista",
     "showMap": "Ver el mapa",
     "mapNumber": "Número {n} en el mapa",

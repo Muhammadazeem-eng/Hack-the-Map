@@ -108,6 +108,7 @@ async function GuideContent({
             points={points}
             label={guide.mapHeading}
             detailsLabel={guide.seeDetails}
+            locate={{ button: guide.showMyLocation, marker: guide.youAreHere }}
             className="h-[70vh] lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]"
           />
         </div>

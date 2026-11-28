@@ -68,6 +68,15 @@ a {
     repeating-linear-gradient(90deg, rgb(200 166 122 / 0.14) 0 2px, transparent 2px 14px);
 }
 
+/* How precise the visitor's position is, around the "you are here" marker. Leaflet sets SVG attributes; CSS overrides them. */
+.my-location-accuracy {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  fill: var(--color-primary);
+  fill-opacity: 0.08;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

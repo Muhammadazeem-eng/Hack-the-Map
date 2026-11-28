@@ -40,6 +40,7 @@
 - The guide stores information about resources, not about the people who use it.
 - No analytics, tracking pixels, advertising scripts or third-party cookies on public pages.
 - The PDF route logs nothing about which filters a person chose.
+- The visitor's position ("show where I am" on the guide map) is asked for only when they press the button, and stays in the browser (`src/lib/my-location.ts`). It is never sent to the server, stored or logged. If they refuse, the guide works without it and shows no error.
 
 ## Secret update links
 
@@ -54,6 +55,7 @@
 ## Headers
 
 - Every response sends `X-Content-Type-Options: nosniff`, a `Referrer-Policy` and a `Permissions-Policy`; the `X-Powered-By` header is off.
+- The `Permissions-Policy` allows geolocation for our own origin on public routes only; `/admin` turns it off.
 
 - Public routes may be framed by `arrelsfundacio.org`. `/admin` may not be framed by anyone.
 - External form pages and all `/admin` pages send `noindex`.

@@ -29,7 +29,6 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           // Other sites learn only our domain, never the page a visitor came from.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
         ],
       },
       {
@@ -40,7 +39,12 @@ const nextConfig: NextConfig = {
       {
         // The public guide can be embedded in the sites listed above.
         source: "/((?!admin).*)",
-        headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${embedOrigins}` }],
+        headers: [
+          { key: "Content-Security-Policy", value: `frame-ancestors ${embedOrigins}` },
+          // Location only for our own pages, for the "show where I am" button. The
+          // position stays in the browser. An embedding site must add allow="geolocation".
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
+        ],
       },
       {
         // The back office can never be framed, which blocks clickjacking.
@@ -49,6 +53,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
         ],
       },
     ];
