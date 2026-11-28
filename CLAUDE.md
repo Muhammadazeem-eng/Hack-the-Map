@@ -1,6 +1,6 @@
 # Hack the Map: Arrels street guide
 
-One app with three connected parts: a staff back office, a public guide with a map, and PDF generation. Spec: @PRD.md. Work order: PLAN.md. Progress: TASKS.md, tick tasks as they are finished. Arrels' original challenge brief, user profiles and requirements: CHALLENGE.md.
+One app with three connected parts: a staff back office, a public guide with a map, and PDF generation. Spec: @PRD.md. Work order: PLAN.md. Progress: TASKS.md, tick tasks as they are finished.
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # PRD: Arrels street guide (Hack the Map)
 
-Source: the Arrels Fundació challenge brief (13 pages), the current Jotform collection form, the current digital guide, and the interview answers recorded in section 2.
+Source: the Arrels Fundació challenge brief (13 pages; `EN Hack-the-Map_Arrels-Challenge_Street-Guide_EN.pdf`, Spanish version `HTM_Guia_Completa_Impresion_con_jornada_1.pdf`), the current Jotform collection form (https://form.jotform.com/213323119446349), the current digital guide (https://www.arrelsfundacio.org/es/guia-practica/), the printed guide 2026 (`Guia de carrer_br.pdf`), and the interview answers recorded in section 2. The source files are shared within the team and are not in the repository.
 
 ## 1. What we are building and why
 
@@ -9,6 +9,19 @@ Arrels Fundació publishes *Sobrevivir en la calle en Barcelona*, a guide to dir
 We are building one web application where information is entered once, validated by Arrels, and then feeds both a public digital guide and automatically generated printable guides.
 
 Wrong information can send a person across the city for nothing. The rule that shapes every design decision: **nothing becomes public until an Arrels staff member validates it, and automation never replaces that step.**
+
+### Background
+
+- Arrels has supported people in Barcelona who live, or have lived, on the street since 1987. It has published the guide for 7 years.
+- The latest edition lists 40 public and private resources offering 76 basic services. In 2025 Arrels used it to advise 1,101 people sleeping rough.
+- Today there are two formats. The print edition is a map of Barcelona with the essential resources, in Spanish, printed once a year, and it goes out of date within months. The WordPress site has more resources and detail, in Catalan and Spanish, but no map, no filters, no download and no open data.
+- The current update process is manual:
+  1. Volunteers or staff phone each resource and enter the answers into a Jotform form, which produces an Excel file. The form is also emailed to organisations.
+  2. Two Arrels professionals review the Excel file and call organisations again when something is contradictory, missing or changed.
+  3. They group the information into thematic blocks and decide what goes in print and what only goes online.
+  4. They copy it by hand into Word, send it for layout and print it.
+  5. They type it by hand into WordPress.
+- Google and the organisations' own websites are no substitute: they do not say which services are direct-access or what the access conditions are.
 
 ### Users
 
@@ -27,13 +40,12 @@ Wrong information can send a person across the city for nothing. The rule that s
 | Build time | 3 to 4 hours, and the full MVP flow must work. Every choice below favours the simplest thing that satisfies the brief. |
 | Languages | Spanish, Catalan and English for the public guide and the PDF. Spanish is the source language and the fallback. The back office is in Spanish only. |
 | Staff sign-in | Email and password, accounts stored in our database. No public sign-up. |
-| Seed data | About 20 real resources taken from the current public guide. This is demo data and must be validated by Arrels before real use. |
+| Seed data | `npm run db:seed` publishes 24 real resources from `src/db/seed-data.ts`, taken from the current public guide. A larger shared draft, `seed-data/arrels-seed-resources.json` (58 resources, 160 services, scraped from the website and completed with the print guide 2026 and the 2026 Jotform answers), is kept out of git; its format is `src/db/seed-file.ts`. All of it is demo data and must be validated by Arrels before real use. |
 | Brand | Maroon `#8A2003`, cardboard tone, logo in black and white. Brand fonts (Stag Sans, Stag, Tw Cen MT) are commercial and we hold no licence files, so we use Atkinson Hyperlegible and keep the font swappable. |
 | Stack | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Neon Postgres. |
 
 Open items that do not block the build:
 
-- The Arrels logo PNG has not been added to the repository. Until it is placed at `public/brand/arrels-logo.png`, the header shows the text "Arrels Fundació".
 - The Jotform Excel export arrived during the build. `npm run db:import-excel` loads it into the review queue as pending entries; nothing from it is public until staff validate each one. The file holds personal data and must stay outside the repository.
 
 ## 3. Scope
@@ -236,7 +248,7 @@ The brief lists these as additional features. The data model leaves room for eac
 - Directions from a given location. (The sheet links to Google Maps.)
 - Offline use.
 - A choice of print formats, short and extended versions, selection of individual resources, and a QR code.
-- Machine translation. Staff type translations by hand; anything missing falls back to Spanish.
+- Machine translation. Staff type translations by hand; anything missing falls back to Spanish. If it is added later, translations of critical fields (hours, conditions, requirements) must be reviewed before they are published.
 - Editing the list of service types or districts in the back office. Both are seeded.
 - Staff account management screens. The first account is created by the seed script.
 - The form for organisations has Spanish labels only. The page around it is translated.
@@ -292,9 +304,40 @@ The build is done when all ten steps pass, `npm run lint`, `npm run test` and `n
 
 ## 10. After the hackathon
 
-What the brief asks us to tell Arrels:
+What the brief asks us to tell Arrels. The jury values connecting all three blocks, even with few resources, and an answer on how the solution evolves, what it costs to launch and what it takes to maintain.
 
 - **Cost to launch.** Vercel and Neon free tiers are enough for this traffic and data size. A custom domain is the only likely cost.
 - **Maintenance.** Staff manage content in the back office. A developer is needed only for new features or dependency updates.
 - **Data ownership.** Everything is in one Postgres database that can be exported with `pg_dump` at any time.
 - **Next steps, in order of value.** Review reminders, open-now status, a QR code on the PDF, search, women and pets filters, Excel export, reviewed machine translation for more languages, offline use.
+
+## 11. Reference: the current guide
+
+What the current website (`/es/guia-practica/`, Catalan at `/guia-practica/`, English at `/en/resource-guide/`) contains. Use it to check seed data and service types.
+
+**Fixed blocks on the main page.** These are the Social Services that must always be shown (F5, P5):
+
+- **SIS, Servicio de Inserción Social** (Ajuntament de Barcelona): Passeig Pujades 29, Metro L1 Arc de Triomf. Monday to Friday 8–14h, plus Tuesday and Thursday 16–19h.
+- **SAIER** (immigrants, emigrants and refugees; aimed at non-EU nationals in Spain for less than 2 years): c/ Tarragona 141, Metro L3 Tarragona. Monday to Friday 9–15h, probably by appointment.
+- **Winter night places** (December to March): ask in person on working days, 10–13h. There may be a waiting list.
+- **Arrels orientation office**: c/ Riereta 24, baixos, 08001 Barcelona, Metro L2/L3 Paral·lel. Daily 9–12h and 15:30–18:30h.
+
+**Fields used today:** address, "¿Cómo llegar?" (nearest metro line and station), hours, and access conditions as free text. Coordinates exist only inside Google Maps links.
+
+**Category pages.** These map to the service types and filters.
+
+| Category | URL |
+| --- | --- |
+| Descansar (rest, sleep) | `/es/guia-practica/descansar/` |
+| Alimentarte (food) | `/es/guia-practica/alimentarte/` |
+| Higiene y salud (hygiene, showers) | `/es/guia-practica/higiene/` |
+| Protege tus cosas (luggage storage) | `/es/guia-practica/protege-tus-cosas/` |
+| Buscar trabajo (job search) | `/es/guia-practica/buscar-trabajo/` |
+| Conoce tus derechos (rights) | `/es/guia-practica/tus-derechos/` |
+| Recursos para mujeres (women) | `/es/guia-practica/recursos-mujeres/` |
+| Animales de compañía (pets) | `/es/guia-practica/animales/` |
+| Víctima de delito o agresión (victims of crime or assault) | `/es/guia-practica/agresiones/` |
+| Si consumes drogas (drug use) | `/es/guia-practica/drogas/` |
+| Atención sanitaria (healthcare) | `/es/guia-practica/atencion-sanitaria/` |
+
+Arrels contact: info@arrelsfundacio.org, +34 934 412 990.
