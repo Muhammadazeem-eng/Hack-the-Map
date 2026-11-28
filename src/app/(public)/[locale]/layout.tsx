@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { HideWhenEmbedded } from "@/components/HideWhenEmbedded";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { TranslationGuard } from "@/components/TranslationGuard";
 import { atkinson } from "@/lib/fonts";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import "../../globals.css";
@@ -34,6 +35,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
   return (
     <html lang={locale} className={atkinson.variable}>
       <body className="flex min-h-dvh flex-col antialiased">
+        <TranslationGuard />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:font-bold"

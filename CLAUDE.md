@@ -36,6 +36,7 @@ npm run db:import-excel -- "file.xlsx"   # Jotform export into the review queue,
 - Tailwind 4 has no `tailwind.config`. Tokens live in `@theme` in `src/app/globals.css`.
 - Leaflet needs `window`. Load the map with `next/dynamic` and `ssr: false` from a client component.
 - Database: the app connects with `pg` over the pooled `DATABASE_URL` (`src/db/index.ts`). `drizzle-kit` must use `DATABASE_URL_UNPOOLED`. Env values come from `neon env pull`; never write them by hand or print them.
+- PDF: `@react-pdf/renderer` cannot flow text between columns, crashes on bottom-anchored page numbers and drops text with a fixed height. Read the notes in `src/lib/pdf/` before changing layout there.
 - Translatable columns are JSON `{ es, ca, en }`. Read them with `pick()`; Spanish is the fallback.
 
 ## More detail

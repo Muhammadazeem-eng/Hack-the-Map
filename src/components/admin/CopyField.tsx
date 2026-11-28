@@ -33,7 +33,9 @@ export function CopyField({ id, label, value }: { id: string; label: string; val
         />
         <Button variant="secondary" onClick={copy}>
           {copied ? <Check aria-hidden="true" className="size-5" /> : <Copy aria-hidden="true" className="size-5" />}
-          <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
+          <span aria-live="polite">
+            <span key={copied ? "done" : "copy"}>{copied ? "Copiado" : "Copiar"}</span>
+          </span>
         </Button>
       </div>
     </div>

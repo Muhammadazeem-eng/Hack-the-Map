@@ -40,7 +40,9 @@
     "allShown": "No filters: every place is shown.",
     "downloadAll": "Download the full guide",
     "downloadSelection": "Download this selection",
-    "downloadHint": "PDF document to print."
+    "downloadHint": "PDF document to print.",
+    "downloadA4": "A4 version",
+    "downloadSheetHint": "One large sheet printed on both sides, with the list and the map, for a print shop."
   },
   "resource": {
     "address": "Address",
@@ -112,6 +114,10 @@
     "noPosition": "Not shown on the map.",
     "fileName": "arrels-street-guide",
     "busy": "Many downloads are running at once. Wait a few seconds and try again.",
-    "page": "Page {page} of {total}"
+    "page": "Page {page} of {total}",
+    "mapCredit": "Map: © OpenStreetMap contributors",
+    "mapOtherSide": "The map is on the other side.",
+    "sheetFileName": "arrels-street-map",
+    "insetTitle": "City centre, enlarged"
   }
 }

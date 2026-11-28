@@ -2,7 +2,10 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
 import es from "@/i18n/es.json";
 import type { NumberedResource } from "@/lib/guide/filters";
+import { barcelonaBounds } from "@/data/districts";
 import { GuideDocument } from "./GuideDocument";
+import { MAP_WIDTH, mapHeight } from "./map-size";
+import { createTileView } from "./tiles";
 import { styles } from "./styles";
 
 /**
@@ -51,10 +54,16 @@ function resource(n: number): NumberedResource {
   };
 }
 
-async function render(count: number) {
+// The smallest valid PNG: one transparent pixel, standing in for a map tile.
+const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+async function render(count: number, withStreetMap = false) {
   const items = Array.from({ length: count }, (_, index) => resource(index + 1));
+  const view = createTileView(barcelonaBounds, MAP_WIDTH, mapHeight(count));
+  const streetMap = withStreetMap ? { view, images: Object.fromEntries(view.tiles.map((tile) => [tile.key, PIXEL])) } : null;
   const buffer = await renderToBuffer(
     <GuideDocument
+      streetMap={streetMap}
       locale="es"
       dictionary={es}
       items={items}
@@ -88,6 +97,11 @@ describe("printable guide with page numbers", () => {
     expect(buffer.subarray(0, 4).toString()).toBe("%PDF");
     expect(pages).toBe(1);
   });
+
+  it("renders with a street map made of tiles, short and long", async () => {
+    expect((await render(8, true)).pages).toBeGreaterThanOrEqual(2);
+    expect((await render(60, true)).pages).toBeGreaterThan(11);
+  }, 30_000);
 
   it("renders a short personalised guide", async () => {
     const { pages } = await render(8);

@@ -8,7 +8,8 @@ import { hasFilters } from "@/lib/guide/filters";
 import { closesNextDay, formatTime, groupHours } from "@/lib/guide/hours";
 import type { PublicService, ServiceTypeInfo } from "@/lib/guide/public-resource";
 import { format, localeTags, pick, type Dictionary, type Locale } from "@/lib/i18n";
-import { DistrictMap } from "@/lib/pdf/DistrictMap";
+import { MAP_WIDTH, mapHeight } from "@/lib/pdf/map-size";
+import { PrintMap, type StreetMap } from "@/lib/pdf/PrintMap";
 import { styles } from "@/lib/pdf/styles";
 
 const publicFile = (...parts: string[]) => path.join(process.cwd(), "public", ...parts);
@@ -27,10 +28,6 @@ Font.registerHyphenationCallback((word) => [word]);
 const LOGO = publicFile("brand", "arrels-logo.png");
 const hasLogo = existsSync(LOGO);
 
-// A4 is 595pt wide; the page has 36pt margins and the map frame a 1pt border.
-const MAP_WIDTH = 595 - 72 - 2;
-// A taller map when there are many places, so the numbers have room.
-const mapHeight = (places: number) => (places > 25 ? 470 : 300);
 
 export type GuideDocumentProps = {
   locale: Locale;
@@ -41,6 +38,8 @@ export type GuideDocumentProps = {
   generatedAt: Date;
   /** Address of the live guide, printed so people can find the current version. */
   guideUrl: string;
+  /** Street map tiles for the map. Without them the outline map is drawn. */
+  streetMap?: StreetMap | null;
 };
 
 /** "Lunes a viernes: 9:00 a 12:00 y 15:30 a 18:30", one line per group of days. */
@@ -181,7 +180,16 @@ function Entry({ item, locale, dictionary }: { item: NumberedResource; locale: L
  * The printable guide. Everything in it comes from the same validated data as
  * the digital guide, with the same numbering as the list and the map.
  */
-export function GuideDocument({ locale, dictionary, items, filters, serviceTypes, generatedAt, guideUrl }: GuideDocumentProps) {
+export function GuideDocument({
+  locale,
+  dictionary,
+  items,
+  filters,
+  serviceTypes,
+  generatedAt,
+  guideUrl,
+  streetMap,
+}: GuideDocumentProps) {
   const { site, guide, pdf } = dictionary;
   const social = items.filter((item) => item.kind === "social");
   const matches = items.filter((item) => item.kind === "match");
@@ -217,7 +225,7 @@ export function GuideDocument({ locale, dictionary, items, filters, serviceTypes
 
         <Text style={styles.sectionTitle} minPresenceAhead={90}>{pdf.mapTitle}</Text>
         <View style={styles.mapFrame}>
-          <DistrictMap items={items} width={MAP_WIDTH} height={mapHeight(items.length)} />
+          <PrintMap items={items} width={MAP_WIDTH} height={mapHeight(items.length)} streetMap={streetMap} />
         </View>
         <View style={styles.legend}>
           <View style={styles.legendItem}>
@@ -230,6 +238,7 @@ export function GuideDocument({ locale, dictionary, items, filters, serviceTypes
           </View>
           <Text>{pdf.legendNote}</Text>
         </View>
+        {streetMap ? <Text style={styles.small}>{pdf.mapCredit}</Text> : null}
 
         {social.length ? (
           <>

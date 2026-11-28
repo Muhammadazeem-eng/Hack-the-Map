@@ -40,7 +40,9 @@
     "allShown": "Sin filtros: se muestran todos los recursos.",
     "downloadAll": "Descargar la guía completa",
     "downloadSelection": "Descargar esta selección",
-    "downloadHint": "Documento PDF para imprimir."
+    "downloadHint": "Documento PDF para imprimir.",
+    "downloadA4": "Versión en A4",
+    "downloadSheetHint": "Una hoja grande a dos caras, con la lista y el mapa, para imprenta."
   },
   "resource": {
     "address": "Dirección",
@@ -112,6 +114,10 @@
     "noPosition": "No aparece en el mapa.",
     "fileName": "guia-de-calle-arrels",
     "busy": "Hay muchas descargas a la vez. Espera unos segundos y vuelve a probar.",
-    "page": "Página {page} de {total}"
+    "page": "Página {page} de {total}",
+    "mapCredit": "Mapa: © colaboradores de OpenStreetMap",
+    "mapOtherSide": "El mapa está en la otra cara.",
+    "sheetFileName": "mapa-de-calle-arrels",
+    "insetTitle": "Centro de la ciudad, ampliado"
   }
 }

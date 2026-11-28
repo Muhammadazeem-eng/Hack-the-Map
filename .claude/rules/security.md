@@ -53,6 +53,7 @@
 - Built PDFs are cached per language, filters and day, tagged like the guide, so repeated downloads cost nothing.
 - A PDF with the visitor's position is built outside that cache, so the server keeps no record of where anyone was.
 - It needs no sign-in. A per-address request limit belongs in the hosting firewall, not in a table of visitor addresses.
+- By default the PDF map is drawn from data stored in the repository and contacts nobody. Only with `PRINT_MAP=tiles` does the server (never the visitor) fetch map tiles from OpenStreetMap; those requests carry tile coordinates only, with a generic client name.
 
 ## Headers
 

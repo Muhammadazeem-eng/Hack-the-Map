@@ -280,7 +280,7 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-3 border-t border-border-soft bg-background px-4 py-3">
         {intents.map(({ intent, label, variant }) => (
           <Button key={intent} type="submit" name="intent" value={intent} variant={variant ?? "secondary"} disabled={pending}>
-            {pending ? form.actions.saving : label}
+            <span key={pending ? "saving" : "label"}>{pending ? form.actions.saving : label}</span>
           </Button>
         ))}
       </div>

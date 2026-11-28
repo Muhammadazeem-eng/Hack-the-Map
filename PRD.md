@@ -155,7 +155,14 @@ Filters are plain links, not buttons with JavaScript, so they work on weak phone
 
 ### Print map
 
-The PDF needs a map that is legible in black and white and does not depend on a map tile service. It is drawn as vectors from data stored in the repository: sea, parks, streets (more detail when zoomed in), metro lines and stations, neighbouring towns, and Barcelona's ten districts, with numbered markers on top. The numbers match the numbered resource entries that follow. Metro stations near the places are named with their lines, so nothing depends on colour. The background comes from OpenStreetMap through `scripts/build-print-basemap.ts` (run again to refresh it); the map prints the required credits for OpenStreetMap (ODbL) and the city's district boundaries (CC BY 4.0).
+**The printed map is drawn from stored data** (`src/lib/pdf/DistrictMap.tsx`), so it needs no network and stays sharp at any print size, including the large sheet, where it is drawn at twice its A4 size. Setting `PRINT_MAP=tiles` switches to a street map made of OpenStreetMap tiles fetched by the server (`src/lib/pdf/tiles.ts`); if a tile cannot be fetched, the stored map is used. The stored map is legible in black and white and does not depend on a map tile service. It is drawn as vectors from data stored in the repository: sea, parks, streets (more detail when zoomed in), metro lines and stations, neighbouring towns, and Barcelona's ten districts, with numbered markers on top. The numbers match the numbered resource entries that follow. Metro stations near the places are named with their lines, so nothing depends on colour. The background comes from OpenStreetMap through `scripts/build-print-basemap.ts` (run again to refresh it); the map prints the required credits for OpenStreetMap (ODbL) and the city's district boundaries (CC BY 4.0).
+
+The PDF comes in two layouts:
+
+- **The full guide is one large sheet printed on both sides**, like the map Arrels prints today (about 76 by 60 cm, set in `src/lib/pdf/sheet-layout.ts`). One side has the whole list in seven columns with a cover panel; the other side is the map, with the old town shown again, enlarged, in the emptiest corner. The text size is the largest that fits, from 11pt down to 5.5pt; if the list cannot fit even then, it continues on a third page and nothing is dropped. Built in `src/lib/pdf/sheet.tsx`.
+- **A filtered selection is an A4 booklet**, which an office printer can handle. The full guide is also available this way with `?layout=a4`.
+
+Columns are made by laying the list out as pages one column wide and placing those pages side by side with `pdf-lib`, because the PDF library cannot flow text between columns.
 
 Details of the PDF as built:
 

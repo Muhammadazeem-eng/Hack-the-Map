@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import admin from "@/i18n/admin.es.json";
+import { TranslationGuard } from "@/components/TranslationGuard";
 import { atkinson } from "@/lib/fonts";
 import "../../globals.css";
 
@@ -17,7 +18,10 @@ export const viewport: Viewport = {
 export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
   return (
     <html lang="es" className={atkinson.variable}>
-      <body className="flex min-h-dvh flex-col antialiased">{children}</body>
+      <body className="flex min-h-dvh flex-col antialiased">
+        <TranslationGuard />
+        {children}
+      </body>
     </html>
   );
 }

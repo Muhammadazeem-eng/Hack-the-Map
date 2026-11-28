@@ -19,10 +19,26 @@ import {
   type LngLat,
   type RoadLabel,
 } from "@/lib/pdf/map-layers";
-import { boundsFor, createProjection, spreadMarkers, type Point } from "@/lib/pdf/project";
+import { boundsFor, createProjection, spreadMarkers, type Bounds, type Point } from "@/lib/pdf/project";
 import { INK } from "@/lib/pdf/styles";
 
-type Props = { items: NumberedResource[]; width: number; height: number };
+type Props = {
+  items: NumberedResource[];
+  width: number;
+  height: number;
+  /** Marker size. By default it depends on how crowded the map is. */
+  radius?: number;
+  /**
+   * Enlarges everything: lines, names and markers. The map was designed for the
+   * A4 page; on the large printed sheet it is drawn at twice the size so it can
+   * be read from the same distance. Sizes inside this file stay as designed.
+   */
+  zoom?: number;
+  /** The area to show. By default, the area around the places. */
+  bounds?: Bounds;
+  /** An area to outline, such as the part shown enlarged elsewhere on the sheet. */
+  frame?: Bounds | null;
+};
 
 /**
  * Colours of the printed map. Sea, parks and neighbouring towns differ from the
@@ -61,19 +77,25 @@ type PlacedText = { text: string; box: Box; at: Point };
  * stays sharp, and reads in black and white. Social Services are filled
  * squares, the rest open circles.
  */
-export function DistrictMap({ items, width, height }: Props) {
+export function DistrictMap({ items, width: outerWidth, height: outerHeight, radius, zoom = 1, bounds: wantedBounds, frame: outlined }: Props) {
+  // Everything below is laid out in the designed size and scaled up by the viewBox.
+  const width = outerWidth / zoom;
+  const height = outerHeight / zoom;
+  // A bigger drawing has room for more: it shows the detail of a map this many times narrower.
+  const detail = Math.max(1, width / 521);
   // Slightly smaller markers when the map is crowded.
-  const RADIUS = items.length > 25 ? 6.5 : 7.5;
+  const RADIUS = radius ?? (items.length > 25 ? 6.5 : 7.5);
   const placed = items.flatMap((item) =>
     item.resource.lat === null || item.resource.lng === null
       ? []
       : [{ item, lat: item.resource.lat, lng: item.resource.lng }],
   );
 
-  const bounds = boundsFor(placed, barcelonaBounds);
+  const bounds = wantedBounds ?? boundsFor(placed, barcelonaBounds);
   const projection = createProjection(bounds, width, height, RADIUS + 4);
   const view = visibleBounds(projection, bounds);
   const km = spanKm(view);
+  const detailKm = km.width / detail;
   const toPage = ([lng, lat]: LngLat): Point => projection.project(lat, lng);
   const frame = { width, height };
 
@@ -119,7 +141,7 @@ export function DistrictMap({ items, width, height }: Props) {
   const distanceToPlaces = (point: LngLat) => Math.min(Infinity, ...placed.map((p) => distanceM(point, [p.lng, p.lat])));
   const stationLabels: (PlacedText & { symbol: Point })[] = [];
   for (const station of [...stationsInView].sort((a, b) => distanceToPlaces(a.point) - distanceToPlaces(b.point))) {
-    if (distanceToPlaces(station.point) > (km.width < 8 ? 900 : 500) || stationLabels.length >= 14) break;
+    if (distanceToPlaces(station.point) > (detailKm < 8 ? 900 : 500) || stationLabels.length >= 14 * detail * detail) break;
     const text = `${station.name} ${station.lines.join(" ")}`;
     const p = toPage(station.point);
     const w = textWidth(text, 5.5, true);
@@ -132,10 +154,10 @@ export function DistrictMap({ items, width, height }: Props) {
       }
     }
   }
-  const showAllStations = km.width <= 16;
+  const showAllStations = detailKm <= 16;
 
   // Street names: main streets first, then the longest visible ones.
-  const roadClasses = roadClassesFor(km.width);
+  const roadClasses = roadClassesFor(detailKm);
   const namedRoads = basemap.roads
     .filter((r) => r.name && r.cls !== "minor" && roadClasses.includes(r.cls))
     .map((r) => {
@@ -147,7 +169,7 @@ export function DistrictMap({ items, width, height }: Props) {
     .sort((a, b) => b.rank - a.rank || b.visible - a.visible);
   const roadLabels: RoadLabel[] = [];
   for (const { name, lines } of namedRoads) {
-    if (roadLabels.length >= 16) break;
+    if (roadLabels.length >= 16 * detail * detail) break;
     const label = roadLabel(name, lines, 5.5, frame);
     if (label && room.claim(label.box)) roadLabels.push(label);
   }
@@ -166,6 +188,13 @@ export function DistrictMap({ items, width, height }: Props) {
     }
   }
 
+  let outlineBox: Box | null = null;
+  if (outlined) {
+    const topLeft = projection.project(outlined.maxLat, outlined.minLng);
+    const bottomRight = projection.project(outlined.minLat, outlined.maxLng);
+    outlineBox = { x: topLeft.x, y: topLeft.y, width: bottomRight.x - topLeft.x, height: bottomRight.y - topLeft.y };
+  }
+
   const barcelona = basemap.towns.filter((t) => t.name === "Barcelona").flatMap((t) => t.rings);
   const otherTowns = basemap.towns.filter((t) => t.name !== "Barcelona").flatMap((t) => t.rings);
   const districtRings = districts.flatMap((d) => districtOutlines[d.slug]) as LngLat[][];
@@ -174,7 +203,7 @@ export function DistrictMap({ items, width, height }: Props) {
   );
 
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <Svg width={outerWidth} height={outerHeight} viewBox={`0 0 ${width} ${height}`}>
       <Defs>
         <ClipPath id="map-frame">
           <Rect x={0} y={0} width={width} height={height} />
@@ -265,6 +294,13 @@ export function DistrictMap({ items, width, height }: Props) {
             </Text>
           </G>
         ))}
+
+        {outlineBox ? (
+          <>
+            <Rect x={outlineBox.x} y={outlineBox.y} width={outlineBox.width} height={outlineBox.height} fill="none" stroke="#ffffff" strokeWidth={2.4} />
+            <Rect x={outlineBox.x} y={outlineBox.y} width={outlineBox.width} height={outlineBox.height} fill="none" stroke={INK} strokeWidth={1} strokeDasharray="4 3" />
+          </>
+        ) : null}
 
         {/* A thin line from a moved marker back to the true position. */}
         {markers.map(({ item, anchor, position }) =>

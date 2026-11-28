@@ -40,7 +40,9 @@
     "allShown": "Sense filtres: es mostren tots els recursos.",
     "downloadAll": "Descarregar la guia completa",
     "downloadSelection": "Descarregar aquesta selecció",
-    "downloadHint": "Document PDF per imprimir."
+    "downloadHint": "Document PDF per imprimir.",
+    "downloadA4": "Versió en A4",
+    "downloadSheetHint": "Un full gran a dues cares, amb la llista i el mapa, per a impremta."
   },
   "resource": {
     "address": "Adreça",
@@ -112,6 +114,10 @@
     "noPosition": "No apareix al mapa.",
     "fileName": "guia-de-carrer-arrels",
     "busy": "Hi ha moltes descàrregues alhora. Espera uns segons i torna-ho a provar.",
-    "page": "Pàgina {page} de {total}"
+    "page": "Pàgina {page} de {total}",
+    "mapCredit": "Mapa: © col·laboradors d'OpenStreetMap",
+    "mapOtherSide": "El mapa és a l'altra cara.",
+    "sheetFileName": "mapa-de-carrer-arrels",
+    "insetTitle": "Centre de la ciutat, ampliat"
   }
 }

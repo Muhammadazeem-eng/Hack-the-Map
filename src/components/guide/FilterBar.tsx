@@ -78,7 +78,8 @@ export function FilterBar({ locale, dictionary, filters, view, serviceTypes }: P
             // Social Services are always shown, so filtering by them would do nothing.
             .filter((type) => !type.alwaysVisible)
             .map((type) => (
-              <li key={type.slug}>
+              // The key changes with the state, so a toggled chip is replaced whole.
+              <li key={`${type.slug}-${filters.types.includes(type.slug)}`}>
                 <FilterLink
                   href={hrefFor(toggleType(filters, type.slug))}
                   selected={filters.types.includes(type.slug)}
@@ -96,7 +97,7 @@ export function FilterBar({ locale, dictionary, filters, view, serviceTypes }: P
         <h3 className="text-xl font-bold">{guide.filtersDistricts}</h3>
         <ul className="flex flex-wrap gap-2">
           {districts.map((district) => (
-            <li key={district.slug}>
+            <li key={`${district.slug}-${filters.districts.includes(district.slug)}`}>
               <FilterLink
                 href={hrefFor(toggleDistrict(filters, district.slug))}
                 selected={filters.districts.includes(district.slug)}

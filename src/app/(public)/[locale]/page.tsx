@@ -57,7 +57,9 @@ async function GuideContent({
     <div className="flex flex-col gap-8">
       <FilterBar locale={locale} dictionary={dictionary} filters={filters} view={view} serviceTypes={serviceTypes} />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-soft pt-6">
+      {/* Keyed by the selection: when filters change, React swaps these blocks whole
+          instead of editing text in place, which a translated page cannot survive. */}
+      <div key={`bar-${query}-${view}`} className="flex flex-wrap items-center justify-between gap-4 border-t border-border-soft pt-6">
         <div>
           <h2 className="text-2xl font-bold md:text-3xl">{guide.resultsHeading}</h2>
           <p aria-live="polite" className="text-muted-foreground">
@@ -91,16 +93,24 @@ async function GuideContent({
           <a
             href={`/api/guide/pdf${filtersToQuery(filters, { locale })}`}
             className={buttonClasses("primary")}
-            title={guide.downloadHint}
+            title={hasFilters(filters) ? guide.downloadHint : guide.downloadSheetHint}
           >
             <Download aria-hidden="true" className="size-5" />
             {hasFilters(filters) ? guide.downloadSelection : guide.downloadAll}
           </a>
+          {hasFilters(filters) ? null : (
+            <a
+              href={`/api/guide/pdf${filtersToQuery(filters, { locale, layout: "a4" })}`}
+              className="inline-flex min-h-11 items-center font-bold text-primary underline"
+            >
+              {guide.downloadA4}
+            </a>
+          )}
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className={cn(view === "map" && "hidden lg:block")}>
+        <div key={`list-${query}`} className={cn(view === "map" && "hidden lg:block")}>
           <ResourceList items={items} locale={locale} dictionary={dictionary} query={query} />
         </div>
         <div className={cn(view === "list" && "hidden lg:block")}>
