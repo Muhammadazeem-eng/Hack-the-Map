@@ -65,3 +65,14 @@ Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in 
 - [x] 19. PDF map numbers match entries, date shown
 - [ ] 20. PDF legible in greyscale (designed in black and white with maroon headings only; not yet printed on paper)
 - [x] 21. PDF reflects the latest validated data
+
+## Phase 5: Redesign from the UI mock-ups
+
+- [x] 26. Needs, open-now and the new filters, with tests
+- [x] 27. Visual style: fonts, colours, header, footer, emergency bar
+- [x] 28. Landing page
+- [x] 29. Results page and resource panel
+- [x] 30. Report a problem
+- [x] 31. Back office restyle, search, counts, history, export
+- [x] 32. Roles, register a call, review interval
+- [x] 33. Organisation wizard in five steps

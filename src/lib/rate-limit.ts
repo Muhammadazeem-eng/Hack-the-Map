@@ -19,6 +19,8 @@ export const limits = {
   signIn: { limit: 10, windowSeconds: 15 * 60 },
   /** Submissions to the form for organisations from one address. */
   externalForm: { limit: 10, windowSeconds: 60 * 60 },
+  /** "Something is wrong" notices from one address. */
+  problemReport: { limit: 5, windowSeconds: 60 * 60 },
 } satisfies Record<string, Limit>;
 
 /** The caller's address as the hosting platform reports it. */

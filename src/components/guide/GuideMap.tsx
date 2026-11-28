@@ -24,24 +24,39 @@ export type MapPoint = {
 /** Labels for the "show where I am" button. Without them, the map has no button. */
 export type LocateLabels = { button: string; marker: string };
 
-type Props = { points: MapPoint[]; label: string; detailsLabel: string; locate?: LocateLabels; className?: string };
+type Props = {
+  points: MapPoint[];
+  label: string;
+  detailsLabel: string;
+  locate?: LocateLabels;
+  /** The resource whose sheet is open: its marker is larger and the map centres on it. */
+  selectedId?: string;
+  className?: string;
+};
 
 const BARCELONA: [number, number] = [41.3927, 2.1649];
 
-/** A numbered marker. Social Services are dark squares, the rest light circles. */
-function numberIcon(point: MapPoint): L.DivIcon {
+/**
+ * A numbered marker. Social Services are maroon squares, the rest dark circles.
+ * The open resource is larger and sits in a ring, so it stands out by size and shape.
+ */
+function numberIcon(point: MapPoint, selected: boolean): L.DivIcon {
   const social = point.kind === "social";
+  const size = selected ? 44 : 34;
   const style = [
-    "display:flex;align-items:center;justify-content:center;width:34px;height:34px",
-    "font:700 16px/1 var(--font-sans);border:3px solid #231815;box-shadow:0 1px 4px rgb(0 0 0 / 0.4)",
-    social ? "border-radius:6px;background:#231815;color:#fff" : "border-radius:50%;background:#fff;color:#231815",
+    `display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;box-sizing:border-box`,
+    `font:700 ${selected ? 20 : 16}px/1 var(--font-sans);color:var(--color-on-ink);border:3px solid var(--color-card)`,
+    social ? "border-radius:6px;background:var(--color-primary)" : "border-radius:50%;background:var(--color-ink)",
+    selected
+      ? "box-shadow:0 0 0 3px var(--color-primary),0 0 0 6px var(--color-card)"
+      : "box-shadow:0 1px 4px rgb(0 0 0 / 0.4)",
   ].join(";");
   return L.divIcon({
     className: "",
     html: `<span style="${style}">${point.number}</span>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-    popupAnchor: [0, -18],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2 - 1],
   });
 }
 
@@ -115,8 +130,8 @@ function LocateButton({ label }: { label: string }) {
       onClick={requestMyLocation}
       aria-busy={busy}
       className={cn(
-        "absolute right-3 top-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border bg-card px-4 py-2",
-        "text-base font-bold text-foreground shadow-card transition-colors duration-150 hover:border-primary hover:bg-primary-soft",
+        "absolute bottom-6 right-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-md border-2 border-ink bg-card px-4 py-2",
+        "text-base font-bold text-foreground shadow-card transition-colors duration-150 hover:bg-surface",
         busy && "cursor-wait",
       )}
     >
@@ -126,12 +141,15 @@ function LocateButton({ label }: { label: string }) {
   );
 }
 
-function FitToPoints({ points }: { points: MapPoint[] }) {
+function FitToPoints({ points, selectedId }: { points: MapPoint[]; selectedId?: string }) {
   const map = useMap();
-  const key = points.map((point) => point.id).join(",");
+  const key = `${selectedId ?? ""}:${points.map((point) => point.id).join(",")}`;
 
   useEffect(() => {
-    if (points.length === 0) {
+    const selected = points.find((point) => point.id === selectedId);
+    if (selected) {
+      map.setView([selected.lat, selected.lng], 15, { animate: false });
+    } else if (points.length === 0) {
       map.setView(BARCELONA, 12, { animate: false });
     } else if (points.length === 1) {
       map.setView([points[0].lat, points[0].lng], 15, { animate: false });
@@ -165,21 +183,24 @@ function FitToPoints({ points }: { points: MapPoint[] }) {
 }
 
 /** The guide on a map. Numbers match the list, so the map is never the only way in. */
-export default function GuideMap({ points, label, detailsLabel, locate, className }: Props) {
-  const icons = useMemo(() => new Map(points.map((point) => [point.id, numberIcon(point)])), [points]);
+export default function GuideMap({ points, label, detailsLabel, locate, selectedId, className }: Props) {
+  const icons = useMemo(
+    () => new Map(points.map((point) => [point.id, numberIcon(point, point.id === selectedId)])),
+    [points, selectedId],
+  );
   const active = useActive();
 
   return (
     <div role="region" aria-label={label} className={cn("relative", className)}>
       {!active ? (
-        <div className="h-full w-full rounded-2xl border-2 border-border bg-surface" />
+        <div className="h-full w-full bg-surface-strong" />
       ) : (
-      <MapContainer center={BARCELONA} zoom={12} scrollWheelZoom={false} className="h-full w-full rounded-2xl border-2 border-border">
+      <MapContainer center={BARCELONA} zoom={12} scrollWheelZoom={false} className="h-full w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FitToPoints points={points} />
+        <FitToPoints points={points} selectedId={selectedId} />
         {locate ? <YouAreHere label={locate.marker} /> : null}
         {points.map((point) => (
           <Marker
@@ -188,9 +209,10 @@ export default function GuideMap({ points, label, detailsLabel, locate, classNam
             icon={icons.get(point.id)}
             title={`${point.number}. ${point.name}`}
             alt={`${point.number}. ${point.name}`}
+            zIndexOffset={point.id === selectedId ? 500 : 0}
           >
             <Popup>
-              <div style={{ font: "400 16px/1.4 var(--font-sans)", color: "#231815", minWidth: 200 }}>
+              <div style={{ font: "400 16px/1.4 var(--font-sans)", color: "var(--color-foreground)", minWidth: 200 }}>
                 <p style={{ margin: 0, fontWeight: 700, fontSize: 18 }}>
                   {point.number}. {point.name}
                 </p>
@@ -200,7 +222,7 @@ export default function GuideMap({ points, label, detailsLabel, locate, classNam
                     <li key={service}>{service}</li>
                   ))}
                 </ul>
-                <a href={point.href} style={{ color: "#8a2003", fontWeight: 700, textDecoration: "underline" }}>
+                <a href={point.href} style={{ color: "var(--color-primary)", fontWeight: 700, textDecoration: "underline" }}>
                   {detailsLabel}
                 </a>
               </div>

@@ -103,6 +103,47 @@
     "notFound": "No hemos encontrado este registro.",
     "unknownType": "Uno de los tipos de servicio no existe. Elige un tipo de la lista.",
     "tooMany": "Has enviado muchos formularios seguidos. Espera una hora y vuelve a probar.",
-    "queueFull": "Ahora mismo no podemos recibir más envíos. Escribe a Arrels Fundació."
+    "queueFull": "Ahora mismo no podemos recibir más envíos. Escribe a Arrels Fundació.",
+    "cannotValidate": "No puedes validar este cambio. Lo tiene que revisar otra persona del equipo con permiso de revisión. Puedes enviarlo a revisar."
+  },
+  "wizard": {
+    "step": "Paso {n} de {total}",
+    "steps": {
+      "lookup": "Tu entidad",
+      "entity": "Datos de la entidad",
+      "services": "Servicios",
+      "send": "Revisar y enviar"
+    },
+    "back": "Atrás",
+    "next": "Siguiente",
+    "progress": "Pasos del formulario",
+    "lookupTitle": "¿De qué entidad nos informas?",
+    "lookupIntro": "Busca tu entidad. Si no aparece, regístrala como nueva.",
+    "lookupLabel": "Nombre de tu entidad",
+    "lookupHint": "Escribe al menos 3 letras para ver sugerencias.",
+    "lookupNone": "No hay ninguna entidad con ese nombre en la guía. Puedes registrarla como nueva.",
+    "lookupResults": "Entidades que ya están en la guía",
+    "found": "«{name}» ya está en la guía.",
+    "foundText": "Para actualizar sus datos, usa el enlace personal que Arrels te envió. Si no lo tienes, pídelo a Arrels en el 934 412 990 y te lo enviaremos. Así nadie más puede cambiar los datos de tu entidad.",
+    "notMine": "No es mi entidad: registrar una nueva",
+    "firstTime": "¿Es la primera vez que colaboras?",
+    "register": "Sí, quiero registrar mi entidad",
+    "reviewTitle": "Revisa antes de enviar",
+    "reviewIntro": "Arrels revisará estos datos antes de publicarlos. Nada se publica al enviar.",
+    "reviewEntity": "Entidad",
+    "reviewServices": "Servicios",
+    "noHours": "Sin horario indicado",
+    "noService": "Servicio sin tipo elegido",
+    "change": "Cambiar",
+    "fixFirst": "Revisa estos datos antes de continuar.",
+    "days": {
+      "1": "L",
+      "2": "M",
+      "3": "X",
+      "4": "J",
+      "5": "V",
+      "6": "S",
+      "7": "D"
+    }
   }
 }

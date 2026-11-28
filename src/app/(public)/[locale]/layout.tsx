@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { EmergencyBar } from "@/components/EmergencyBar";
 import { HideWhenEmbedded } from "@/components/HideWhenEmbedded";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TranslationGuard } from "@/components/TranslationGuard";
-import { atkinson } from "@/lib/fonts";
+import { fontVariables } from "@/lib/fonts";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import "../../globals.css";
 
@@ -33,7 +34,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
   const dictionary = await getDictionary(locale);
 
   return (
-    <html lang={locale} className={atkinson.variable}>
+    <html lang={locale} className={fontVariables}>
       <body className="flex min-h-dvh flex-col antialiased">
         <TranslationGuard />
         <a
@@ -44,6 +45,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<"/[
         </a>
         <HideWhenEmbedded>
           <SiteHeader locale={locale} dictionary={dictionary} />
+          <EmergencyBar dictionary={dictionary} />
         </HideWhenEmbedded>
         <main id="main" className="flex-1">
           {children}

@@ -1,8 +1,18 @@
-import { Atkinson_Hyperlegible } from "next/font/google";
+import { Archivo, Roboto_Slab } from "next/font/google";
 
-export const atkinson = Atkinson_Hyperlegible({
-  weight: ["400", "700"],
+/** Body text. */
+export const archivo = Archivo({
   subsets: ["latin"],
-  variable: "--font-atkinson",
+  variable: "--font-body",
   display: "swap",
 });
+
+/** Headings and buttons. */
+export const robotoSlab = Roboto_Slab({
+  subsets: ["latin"],
+  variable: "--font-slab",
+  display: "swap",
+});
+
+/** Both font variables, for the <html> element. */
+export const fontVariables = `${archivo.variable} ${robotoSlab.variable}`;

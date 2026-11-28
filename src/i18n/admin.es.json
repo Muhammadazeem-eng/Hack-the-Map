@@ -10,10 +10,17 @@
     "tooMany": "Demasiados intentos. Espera 15 minutos y vuelve a probar."
   },
   "nav": {
-    "queue": "Pendientes de revisar",
-    "resources": "Recursos",
+    "queue": "Por validar",
+    "resources": "Todas las fichas",
     "publicGuide": "Ver la guía pública",
-    "signOut": "Salir"
+    "signOut": "Salir",
+    "reports": "Avisos de errores",
+    "expired": "Revisión caducada",
+    "export": "Exportar Excel / CSV",
+    "form": "Formulario entidades",
+    "menu": "Menú de gestión",
+    "badge": "Guía de calle · Gestión",
+    "call": "Registrar llamada"
   },
   "dashboard": {
     "greeting": "Hola, {name}",
@@ -40,12 +47,13 @@
     "sourceStaff": "Equipo de Arrels",
     "sourceExternal": "Formulario externo",
     "sentBy": "Enviado por {name}",
-    "received": "Recibido el {date}"
+    "received": "Recibido el {date}",
+    "sourceCall": "Llamada telefónica"
   },
   "resources": {
-    "heading": "Recursos",
-    "intro": "Recursos publicados en la guía.",
-    "new": "Añadir recurso",
+    "heading": "Fichas de la guía",
+    "intro": "Todos los recursos, con lo que necesita atención primero.",
+    "new": "Nueva ficha",
     "empty": "Todavía no hay recursos publicados.",
     "name": "Nombre",
     "district": "Distrito",
@@ -54,7 +62,34 @@
     "edit": "Editar",
     "pendingChanges": "Tiene cambios pendientes",
     "lastReviewed": "Revisado el {date}",
-    "neverReviewed": "Sin revisar"
+    "neverReviewed": "Sin revisar",
+    "search": "Buscar por nombre, dirección o servicio",
+    "searchButton": "Buscar",
+    "clearSearch": "Quitar la búsqueda",
+    "showing": "Mostrando {shown} de {total} · primero lo que necesita atención",
+    "none": "Ninguna ficha coincide con la búsqueda.",
+    "lastReview": "Última revisión",
+    "never": "nunca",
+    "tiles": {
+      "published": "recursos publicados",
+      "services": "servicios",
+      "pending": "por validar",
+      "expired": "con revisión caducada",
+      "inactive": "desactivados ahora"
+    },
+    "filters": {
+      "all": "Todas",
+      "published": "Publicadas",
+      "pending": "Con cambios propuestos",
+      "expired": "Caducadas",
+      "inactive": "Desactivadas"
+    },
+    "states": {
+      "published": "Publicada",
+      "pending": "Cambios por validar",
+      "expired": "Revisión caducada",
+      "inactive": "Desactivada"
+    }
   },
   "edit": {
     "newHeading": "Añadir recurso",
@@ -92,7 +127,9 @@
     "rejectNote": "Motivo (opcional)",
     "rejectHint": "La propuesta se guarda como rechazada. La guía no cambia.",
     "alreadyReviewed": "Esta propuesta ya fue revisada.",
-    "back": "Volver a pendientes"
+    "back": "Volver a pendientes",
+    "call": "Llamada",
+    "callNote": "Qué dijeron"
   },
   "saved": {
     "draft": "Borrador guardado. No es público.",
@@ -101,6 +138,102 @@
     "rejected": "Propuesta rechazada. La guía no ha cambiado.",
     "activated": "Activado. Vuelve a verse en la guía.",
     "deactivated": "Desactivado. Ya no se ve en la guía.",
-    "link": "Enlace nuevo creado. El enlace anterior ya no funciona."
+    "link": "Enlace nuevo creado. El enlace anterior ya no funciona.",
+    "forbidden": "Tu cuenta no tiene permiso para hacer eso. Pídeselo a una persona revisora.",
+    "call": "Llamada registrada. Queda pendiente de validar.",
+    "callChanges": "Anota los cambios en la ficha y envíalos a revisar."
+  },
+  "reports": {
+    "heading": "Avisos de errores",
+    "intro": "Avisos anónimos enviados desde la guía pública. Un aviso no cambia nada: compruébalo, corrige el recurso si hace falta y márcalo como resuelto.",
+    "empty": "No hay avisos por revisar.",
+    "count": "{count} avisos por revisar",
+    "received": "Recibido el {date}",
+    "noMessage": "Sin texto.",
+    "openResource": "Abrir el recurso",
+    "resolve": "Marcar como resuelto",
+    "kinds": {
+      "closed": "Ha cerrado o ya no existe",
+      "hours": "El horario no es correcto",
+      "conditions": "Las condiciones han cambiado",
+      "address": "La dirección no es correcta",
+      "other": "Otra cosa"
+    }
+  },
+  "history": {
+    "heading": "Historial",
+    "empty": "Todavía no hay historial.",
+    "published": "Validado y publicado",
+    "rejected": "Rechazado",
+    "pending": "Pendiente de revisar",
+    "draft": "Borrador",
+    "by": "por {name}",
+    "fromForm": "Recibido por el formulario externo",
+    "fromStaff": "Creado por el equipo",
+    "on": "{date}",
+    "fromCall": "Anotado tras una llamada"
+  },
+  "export": {
+    "columns": [
+      "Recurso",
+      "Dirección",
+      "Código postal",
+      "Distrito",
+      "Teléfono",
+      "Correo",
+      "Web",
+      "Recurso visible",
+      "Última revisión",
+      "Servicio",
+      "Servicio visible",
+      "Horario",
+      "Nota de horario",
+      "Cita previa",
+      "Mujeres",
+      "Animales"
+    ],
+    "yes": "Sí",
+    "no": "No",
+    "days": {
+      "1": "L",
+      "2": "M",
+      "3": "X",
+      "4": "J",
+      "5": "V",
+      "6": "S",
+      "7": "D"
+    },
+    "women": {
+      "none": "No",
+      "exclusive": "Solo mujeres",
+      "separate": "Servicio separado"
+    },
+    "pets": {
+      "allowed": "Sí",
+      "at_door": "En la entrada",
+      "not_allowed": "No",
+      "unknown": "Sin dato"
+    }
+  },
+  "roles": {
+    "editor": "Edición",
+    "reviewer": "Revisión",
+    "reviewNote": "Otra persona del equipo validará este cambio: nadie publica sus propios cambios.",
+    "editorNote": "Tu cuenta es de edición. Puedes guardar y enviar a revisar; una persona revisora valida y publica."
+  },
+  "call": {
+    "heading": "Registrar una llamada",
+    "intro": "Para entidades que prefieren el teléfono. Lo que anotes aquí queda pendiente de validar, igual que lo que llega por el formulario.",
+    "resource": "Recurso",
+    "choose": "Elige un recurso",
+    "contact": "Persona contactada",
+    "contactHint": "Dato interno: no se publica.",
+    "changed": "¿Ha cambiado algo?",
+    "same": "Todo sigue igual",
+    "changes": "Hay cambios",
+    "save": "Guardar como pendiente de validar",
+    "noteSame": "Confirmado por teléfono: todo sigue igual.",
+    "missing": "Elige un recurso y di si ha cambiado algo.",
+    "none": "Todavía no hay recursos publicados."
   }
 }

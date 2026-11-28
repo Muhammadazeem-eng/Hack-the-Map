@@ -3,7 +3,7 @@
 Only the rules that differ from Next.js and TypeScript defaults.
 
 - Server Components by default. Add `"use client"` only to leaf components that need state, effects or browser APIs (filter chips, the map, the hours editor).
-- Mutations are Server Actions in an `actions.ts` file beside the page. Do not add an API route for a mutation. The only route handler is the PDF download.
+- Mutations are Server Actions in an `actions.ts` file beside the page. Do not add an API route for a mutation. The only route handlers are downloads: the PDF, and the staff-only CSV export.
 - Validate every action input with the Zod schema in `src/lib/validation/`. Never trust a type assertion on form data.
 - Database access goes through `src/lib/`. Pages and components do not build queries.
 - Import with the `@/` alias, not long relative paths.

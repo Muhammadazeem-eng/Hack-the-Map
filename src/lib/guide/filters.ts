@@ -1,16 +1,35 @@
 import { districtSlugs, type DistrictSlug } from "@/data/districts";
+import { isNeedSlug, typesForNeeds } from "@/data/needs";
 import { serviceTypeSeeds } from "@/data/service-types";
-import type { PublicResource } from "@/lib/guide/public-resource";
+import { resourceStatus, type Moment } from "@/lib/guide/open-now";
+import type { FilterableResource, PublicResource } from "@/lib/guide/public-resource";
 
-/** What a person has chosen to see. Empty lists mean "everything". */
-export type GuideFilters = { types: string[]; districts: DistrictSlug[] };
+/**
+ * What a person has chosen to see. Empty lists and unset flags mean "everything".
+ * `needs` are the eight public categories; `types` are the detailed service
+ * types, kept so older links and the back office still work.
+ */
+export type GuideFilters = {
+  types: string[];
+  districts: DistrictSlug[];
+  needs?: string[];
+  /** Only places with a service or space for women. */
+  women?: boolean;
+  /** Only places a person can go to with their pet (inside or left at the door). */
+  pets?: boolean;
+  /** Only places that are open at this moment. */
+  open?: boolean;
+  /** Specific resources, by slug: used to print a single one. */
+  only?: string[];
+};
+
 export type GuideView = "list" | "map";
 
-export type Guide = {
+export type Guide<T = PublicResource> = {
   /** Shown whatever filters are selected. */
-  socialServices: PublicResource[];
+  socialServices: T[];
   /** Resources that fit the filters, without the Social Services ones above. */
-  matches: PublicResource[];
+  matches: T[];
 };
 
 export type NumberedResource = { number: number; kind: "social" | "match"; resource: PublicResource };
@@ -25,11 +44,18 @@ function listParam(value: string | string[] | undefined): string[] {
   return [...new Set(joined.split(",").map((part) => part.trim()).filter(Boolean))];
 }
 
+const flag = (value: string | string[] | undefined) => value === "1" || value === "true";
+
 /** Reads filters from the address. Unknown values are ignored, never an error. */
 export function parseFilters(params: Params): GuideFilters {
   return {
+    needs: listParam(params.needs).filter(isNeedSlug),
     types: listParam(params.types).filter((slug) => knownTypes.has(slug)),
     districts: listParam(params.districts).filter((slug): slug is DistrictSlug => knownDistricts.has(slug)),
+    women: flag(params.women),
+    pets: flag(params.pets),
+    open: flag(params.open),
+    only: listParam(params.only).filter((slug) => /^[a-z0-9-]{1,90}$/.test(slug)).slice(0, 50),
   };
 }
 
@@ -40,8 +66,13 @@ export function parseView(params: Params): GuideView {
 /** The query string for a set of filters, starting with "?" or empty. */
 export function filtersToQuery(filters: GuideFilters, extra: Record<string, string | undefined> = {}): string {
   const query = new URLSearchParams();
+  if (filters.needs?.length) query.set("needs", filters.needs.join(","));
   if (filters.types.length) query.set("types", filters.types.join(","));
   if (filters.districts.length) query.set("districts", filters.districts.join(","));
+  if (filters.women) query.set("women", "1");
+  if (filters.pets) query.set("pets", "1");
+  if (filters.open) query.set("open", "1");
+  if (filters.only?.length) query.set("only", filters.only.join(","));
   for (const [key, value] of Object.entries(extra)) {
     if (value) query.set(key, value);
   }
@@ -49,42 +80,83 @@ export function filtersToQuery(filters: GuideFilters, extra: Record<string, stri
   return text ? `?${text}` : "";
 }
 
+const toggle = <T,>(list: T[], value: T): T[] => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+
+export function toggleNeed(filters: GuideFilters, slug: string): GuideFilters {
+  return { ...filters, needs: toggle(filters.needs ?? [], slug) };
+}
+
 export function toggleType(filters: GuideFilters, slug: string): GuideFilters {
-  const types = filters.types.includes(slug)
-    ? filters.types.filter((item) => item !== slug)
-    : [...filters.types, slug];
-  return { ...filters, types };
+  return { ...filters, types: toggle(filters.types, slug) };
 }
 
 export function toggleDistrict(filters: GuideFilters, slug: DistrictSlug): GuideFilters {
-  const districts = filters.districts.includes(slug)
-    ? filters.districts.filter((item) => item !== slug)
-    : [...filters.districts, slug];
-  return { ...filters, districts };
+  return { ...filters, districts: toggle(filters.districts, slug) };
 }
 
 export function hasFilters(filters: GuideFilters): boolean {
-  return filters.types.length > 0 || filters.districts.length > 0;
+  return Boolean(
+    filters.types.length ||
+      filters.districts.length ||
+      filters.needs?.length ||
+      filters.women ||
+      filters.pets ||
+      filters.open ||
+      filters.only?.length,
+  );
+}
+
+/** The service types being searched for: those of the chosen needs plus any chosen directly. */
+export function wantedTypes(filters: GuideFilters): string[] {
+  return [...new Set([...typesForNeeds(filters.needs ?? []), ...filters.types])];
+}
+
+/**
+ * A printed guide must not depend on the minute it was printed, so "open now"
+ * is dropped for the PDF. Lists are sorted so the same selection shares a file.
+ */
+export function printFilters(filters: GuideFilters): GuideFilters {
+  return {
+    needs: [...(filters.needs ?? [])].sort(),
+    types: [...filters.types].sort(),
+    districts: [...filters.districts].sort(),
+    women: Boolean(filters.women),
+    pets: Boolean(filters.pets),
+    open: false,
+    only: [...(filters.only ?? [])].sort(),
+  };
 }
 
 /**
  * Applies the filters. Resources in the Social Services block are returned
  * separately and are never filtered out: that is the one rule of the guide
- * that no selection may break.
+ * that no selection may break. `now` is needed only for the open-now filter.
  */
-export function filterGuide(resources: PublicResource[], filters: GuideFilters): Guide {
-  const socialServices: PublicResource[] = [];
-  const matches: PublicResource[] = [];
+export function filterGuide<T extends FilterableResource>(resources: T[], filters: GuideFilters, now?: Moment): Guide<T> {
+  const socialServices: T[] = [];
+  const matches: T[] = [];
+  const types = wantedTypes(filters);
+  const only = filters.only ?? [];
 
   for (const resource of resources) {
+    // Social Services first: not even a hand-picked selection leaves them out.
     if (resource.services.some((service) => service.type.alwaysVisible)) {
       socialServices.push(resource);
       continue;
     }
-    const typeOk =
-      filters.types.length === 0 || resource.services.some((service) => filters.types.includes(service.type.slug));
-    const districtOk = filters.districts.length === 0 || filters.districts.includes(resource.district);
-    if (typeOk && districtOk) matches.push(resource);
+    if (only.length) {
+      // Printing chosen resources: exactly those, plus Social Services.
+      if (only.includes(resource.slug)) matches.push(resource);
+      continue;
+    }
+    const relevant = types.length ? resource.services.filter((service) => types.includes(service.type.slug)) : resource.services;
+    if (relevant.length === 0) continue;
+    if (filters.districts.length && !filters.districts.includes(resource.district)) continue;
+    // The conditions must hold for a service the person is looking for.
+    if (filters.women && !relevant.some((service) => service.womenSpecific !== "none")) continue;
+    if (filters.pets && !relevant.some((service) => service.petsPolicy === "allowed" || service.petsPolicy === "at_door")) continue;
+    if (filters.open && now && resourceStatus(resource, now, types).state !== "open") continue;
+    matches.push(resource);
   }
   return { socialServices, matches };
 }

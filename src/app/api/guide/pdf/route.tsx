@@ -1,7 +1,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { cacheTag } from "next/cache";
 import { GUIDE_TAG } from "@/lib/guide/cache";
-import { filtersToQuery, hasFilters, numberGuide, parseFilters, type GuideFilters } from "@/lib/guide/filters";
+import { filtersToQuery, hasFilters, numberGuide, parseFilters, printFilters, type GuideFilters } from "@/lib/guide/filters";
 import { getGuide, getServiceTypes } from "@/lib/guide/queries";
 import { defaultLocale, getDictionary, isLocale, type Locale } from "@/lib/i18n";
 import { GuideDocument } from "@/lib/pdf/GuideDocument";
@@ -52,7 +52,8 @@ async function buildGuidePdf(
   const items = numberGuide(guide);
   // Midday, so the date is the same in every time zone.
   const generatedAt = new Date(`${day}T12:00:00Z`);
-  const guideUrl = `${origin}/${locale}${filtersToQuery(filters)}`;
+  // The address of this selection on screen. A single printed resource points to the whole guide.
+  const guideUrl = `${origin}/${locale}/guia${filtersToQuery({ ...filters, only: [] })}`;
 
   if (layout === "sheet") {
     const sheet = await buildSheet({ locale, dictionary, items, generatedAt, guideUrl });
@@ -91,7 +92,9 @@ async function buildGuidePdf(
  * The printable guide as a PDF, from what is published at that moment.
  * It accepts the same filters as the guide page:
  *
- *   /api/guide/pdf?locale=es&types=shower,luggage-storage&districts=ciutat-vella
+ *   /api/guide/pdf?locale=es&needs=higiene,guardar&districts=ciutat-vella&women=1
+ *
+ * and `only=slug` to print chosen resources. Social Services are always included.
  *
  * No sign-in is needed and nothing about the request is logged.
  */
@@ -100,9 +103,8 @@ export async function GET(request: Request) {
   const params = Object.fromEntries(url.searchParams);
   const requested = params.locale ?? defaultLocale;
   const locale = isLocale(requested) ? requested : defaultLocale;
-  // Sorted, so the same selection in a different order shares one cached file.
-  const parsed = parseFilters(params);
-  const filters: GuideFilters = { types: [...parsed.types].sort(), districts: [...parsed.districts].sort() };
+  // Sorted, and without "open now", so the same selection always shares one cached file.
+  const filters = printFilters(parseFilters(params));
 
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
   const protocol = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");

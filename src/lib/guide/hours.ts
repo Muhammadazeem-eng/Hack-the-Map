@@ -48,3 +48,29 @@ export function googleMapsUrl(resource: { name: string; address: string; lat: nu
       : `${resource.address}, Barcelona`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+
+/** "09:00" becomes "9" and "09:30" stays "9:30": short enough for a week strip. */
+export function compactTime(time: string): string {
+  const short = formatTime(time);
+  return short.endsWith(":00") ? short.slice(0, -3) : short;
+}
+
+/** "9–13" for one period. */
+export function compactPeriod(period: Pick<PublicHours, "opens" | "closes">): string {
+  return `${compactTime(period.opens)}–${compactTime(period.closes)}`;
+}
+
+/**
+ * Opening hours on one line, with short day names: "L–V 8:00–14:00 · S 9:00–13:00".
+ * Days with no hours are left out.
+ */
+export function hoursSummary(hours: PublicHours[], shortDays: Record<string, string>): string {
+  return groupHours(hours)
+    .filter((group) => group.periods.length > 0)
+    .map((group) => {
+      const days = group.from === group.to ? shortDays[String(group.from)] : `${shortDays[String(group.from)]}–${shortDays[String(group.to)]}`;
+      const times = group.periods.map((period) => `${formatTime(period.opens)}–${formatTime(period.closes)}`).join(", ");
+      return `${days} ${times}`;
+    })
+    .join(" · ");
+}

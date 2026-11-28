@@ -45,6 +45,28 @@ export type PublicResource = {
   services: PublicService[];
 };
 
+/**
+ * The few fields the filters and the open-now check read. The landing page
+ * sends only these to the browser to count results as a person chooses.
+ */
+export type FilterableService = Pick<PublicService, "womenSpecific" | "petsPolicy" | "hours"> & {
+  type: Pick<ServiceTypeInfo, "slug" | "alwaysVisible">;
+};
+export type FilterableResource = Pick<PublicResource, "slug" | "district"> & { services: FilterableService[] };
+
+export function toFilterable(resource: PublicResource): FilterableResource {
+  return {
+    slug: resource.slug,
+    district: resource.district,
+    services: resource.services.map((service) => ({
+      type: { slug: service.type.slug, alwaysVisible: service.type.alwaysVisible },
+      womenSpecific: service.womenSpecific,
+      petsPolicy: service.petsPolicy,
+      hours: service.hours,
+    })),
+  };
+}
+
 export type PublicResourceRow = Omit<PublicResource, "services" | "lastReviewedAt"> & {
   lastReviewedAt: Date | null;
 };

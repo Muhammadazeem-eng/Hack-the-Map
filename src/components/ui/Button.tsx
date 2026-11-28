@@ -2,15 +2,17 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "danger";
+type Variant = "primary" | "secondary" | "danger" | "accent";
 
 const base =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-5 py-2 text-base font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border-2 px-4 py-2 text-base font-bold transition-[transform,box-shadow,background-color] duration-150 disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants: Record<Variant, string> = {
-  primary: "border-primary bg-primary text-on-primary hover:border-primary-hover hover:bg-primary-hover",
-  secondary: "border-primary bg-card text-primary hover:bg-primary-soft",
+  // Ink button with a maroon edge, as in the mock-ups.
+  primary: "border-ink bg-ink text-on-ink font-heading shadow-[3px_3px_0_var(--color-primary)] hover:bg-foreground/90",
+  secondary: "border-ink bg-card text-foreground hover:bg-surface",
   danger: "border-danger bg-card text-danger hover:bg-surface",
+  accent: "border-primary bg-primary text-on-primary hover:bg-primary-hover",
 };
 
 export function buttonClasses(variant: Variant = "primary", className?: string) {

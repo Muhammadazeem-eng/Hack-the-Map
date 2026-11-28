@@ -5,7 +5,14 @@ import { db } from "@/db";
 import { resources, serviceHours, services, serviceTypes } from "@/db/schema";
 import { GUIDE_TAG } from "@/lib/guide/cache";
 import { filterGuide, type Guide, type GuideFilters } from "@/lib/guide/filters";
-import { assemblePublicResources, type PublicResource, type ServiceTypeInfo } from "@/lib/guide/public-resource";
+import type { Moment } from "@/lib/guide/open-now";
+import {
+  assemblePublicResources,
+  toFilterable,
+  type FilterableResource,
+  type PublicResource,
+  type ServiceTypeInfo,
+} from "@/lib/guide/public-resource";
 
 /**
  * The only module public pages and the PDF may read data from.
@@ -87,9 +94,35 @@ async function getAllPublicResources(): Promise<PublicResource[]> {
   return assemblePublicResources(resourceRows, serviceRows, hourRows);
 }
 
-/** The guide for a set of filters. Social Services are always included. */
-export async function getGuide(filters: GuideFilters): Promise<Guide> {
-  return filterGuide(await getAllPublicResources(), filters);
+/**
+ * The guide for a set of filters. Social Services are always included.
+ * `now` is only needed when the open-now filter is on.
+ */
+export async function getGuide(filters: GuideFilters, now?: Moment): Promise<Guide> {
+  return filterGuide(await getAllPublicResources(), filters, now);
+}
+
+export type GuideOverview = {
+  /** Just enough of every resource to count results in the browser. */
+  index: FilterableResource[];
+  socialServices: PublicResource[];
+  resourceCount: number;
+  serviceCount: number;
+  /** ISO date of the most recent validation, or null when nothing is published. */
+  lastReviewedAt: string | null;
+};
+
+/** What the landing page shows: totals, the Social Services block and the counting index. */
+export async function getGuideOverview(): Promise<GuideOverview> {
+  const all = await getAllPublicResources();
+  const dates = all.flatMap((resource) => (resource.lastReviewedAt ? [resource.lastReviewedAt] : [])).sort();
+  return {
+    index: all.map(toFilterable),
+    socialServices: filterGuide(all, { types: [], districts: [] }).socialServices,
+    resourceCount: all.length,
+    serviceCount: all.reduce((sum, resource) => sum + resource.services.length, 0),
+    lastReviewedAt: dates.at(-1) ?? null,
+  };
 }
 
 export async function getPublicResource(slug: string): Promise<PublicResource | null> {

@@ -1,7 +1,17 @@
 "use client";
 
-import { CircleAlert, Lock, Plus } from "lucide-react";
-import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, CircleAlert, Info, Lock, Plus } from "lucide-react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { I18nField } from "@/components/admin/I18nField";
 import { LocationPicker } from "@/components/admin/LocationPicker";
 import { ServiceFieldset, type ServiceTypeOption } from "@/components/admin/ServiceFieldset";
@@ -9,15 +19,22 @@ import { Button } from "@/components/ui/Button";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
 import { districts } from "@/data/districts";
 import form from "@/i18n/form.es.json";
+import { districtName, isDistrictSlug } from "@/data/districts";
+import { cn } from "@/lib/cn";
+import { format } from "@/lib/format";
 import {
   emptyService,
   fieldId,
+  issuesToErrors,
   toFormValues,
   toPayload,
+  type FieldError,
   type FormResult,
   type FormValues,
 } from "@/lib/form-state";
-import type { ResourceInput } from "@/lib/validation/resource";
+import { hoursSummary } from "@/lib/guide/hours";
+import { resourceInputSchema, type ResourceInput } from "@/lib/validation/resource";
+import { LOOKUP_MIN_LENGTH, lookupMatches, stepForField, stepsFor, type LookupEntry, type WizardStep } from "@/lib/wizard";
 
 type Props = {
   /** "staff" shows everything. "external" hides internal fields, translations and the map. */
@@ -29,7 +46,15 @@ type Props = {
   hidden?: Record<string, string>;
   /** Which buttons to show. Each one submits the form with its own intent. */
   intents: Array<{ intent: string; label: string; variant?: "primary" | "secondary" }>;
+  /**
+   * Names of organisations already in the guide. When given, the external form
+   * starts by asking which organisation this is, so one that is already listed
+   * is sent to its own update link instead of being entered twice.
+   */
+  lookup?: LookupEntry[];
 };
+
+const noSubscription = () => () => {};
 
 function Section({ title, children, tone }: { title: string; children: ReactNode; tone?: "internal" }) {
   return (
@@ -55,7 +80,7 @@ const initialResult: FormResult = {};
  * The one form for a resource and its services. The back office and the form for
  * outside organisations both use it, so the data is always collected the same way.
  */
-export function ResourceForm({ mode, action, serviceTypes, initial, hidden, intents }: Props) {
+export function ResourceForm({ mode, action, serviceTypes, initial, hidden, intents, lookup }: Props) {
   const [values, setValues] = useState<FormValues>(() => toFormValues(initial));
   const [result, formAction, actionPending] = useActionState(action, initialResult);
   const [transitionPending, startTransition] = useTransition();
@@ -63,9 +88,55 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
   const summaryRef = useRef<HTMLDivElement>(null);
   const isStaff = mode === "staff";
 
-  const errors = result.errors ?? [];
+  // The external form is split into steps. Until the page's script has loaded
+  // every step is shown, so the form still works without it.
+  const scripted = useSyncExternalStore(noSubscription, () => true, () => false);
+  const steps = stepsFor(Boolean(lookup));
+  const [stepIndex, setStepIndex] = useState(0);
+  const wizard = !isStaff && scripted;
+  const step = steps[stepIndex];
+  const lastStep = stepIndex === steps.length - 1;
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  /** Problems found in the browser before sending. They replace the server's until the next send. */
+  const [localErrors, setLocalErrors] = useState<FieldError[] | null>(null);
+  const [lookupText, setLookupText] = useState("");
+  const [found, setFound] = useState<LookupEntry | null>(null);
+  const shows = (name: WizardStep) => !wizard || step === name;
+
+  const goTo = (index: number) => {
+    setStepIndex(index);
+    // Move focus to the new step's title, so it is announced and the page does not stay scrolled at the bottom.
+    requestAnimationFrame(() => stepHeading.current?.focus());
+  };
+
+  const check = (): FieldError[] => {
+    const parsed = resourceInputSchema.safeParse(toPayload(values, isStaff));
+    return parsed.success ? [] : issuesToErrors(parsed.error.issues);
+  };
+
+  const next = () => {
+    const problems = check().filter((error) => stepForField(error.path) === step);
+    if (problems.length) {
+      setLocalErrors(problems);
+      requestAnimationFrame(() => summaryRef.current?.focus());
+      return;
+    }
+    setLocalErrors(null);
+    goTo(stepIndex + 1);
+  };
+
+  const showField = (event: MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (!wizard) return;
+    event.preventDefault();
+    const target = steps.indexOf(stepForField(path));
+    if (target >= 0) setStepIndex(target);
+    requestAnimationFrame(() => document.getElementById(path)?.focus());
+  };
+
+  const errors = localErrors ?? result.errors ?? [];
   const errorFor = (id: string) => errors.find((error) => error.path === id)?.message;
-  const hasProblem = errors.length > 0 || Boolean(result.formError);
+  const formError = localErrors ? undefined : result.formError;
+  const hasProblem = errors.length > 0 || Boolean(formError);
 
   // After a failed save, move focus to the summary so it is noticed and announced.
   useEffect(() => {
@@ -88,6 +159,21 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
   // action below still works.
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (wizard) {
+      // Pressing Enter in a field must not send a half-filled form.
+      if (!lastStep) {
+        if (step !== "lookup") next();
+        return;
+      }
+      const problems = check();
+      if (problems.length) {
+        setLocalErrors(problems);
+        setStepIndex(steps.indexOf(stepForField(problems[0].path)));
+        requestAnimationFrame(() => summaryRef.current?.focus());
+        return;
+      }
+      setLocalErrors(null);
+    }
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const data = new FormData(event.currentTarget, submitter);
     startTransition(() => formAction(data));
@@ -109,13 +195,13 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
         >
           <h2 className="flex items-center gap-2 text-xl font-bold text-danger">
             <CircleAlert aria-hidden="true" className="size-6 shrink-0" />
-            {result.formError ?? form.errors.summary}
+            {formError ?? (localErrors ? form.wizard.fixFirst : form.errors.summary)}
           </h2>
           {errors.length ? (
             <ul className="list-disc pl-6">
               {errors.map((error) => (
                 <li key={error.path}>
-                  <a href={`#${error.path}`} className="font-bold text-danger underline">
+                  <a href={`#${error.path}`} onClick={(event) => showField(event, error.path)} className="font-bold text-danger underline">
                     {error.message}
                   </a>
                 </li>
@@ -125,6 +211,90 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
         </div>
       ) : null}
 
+      {wizard ? (
+        // Keyed by the step: the texts are replaced whole, which a page translated by the browser needs.
+        <div key={step} className="flex flex-col gap-2">
+          <p className="font-bold">
+            {format(form.wizard.step, { n: stepIndex + 1, total: steps.length })} · {form.wizard.steps[step]}
+          </p>
+          {/* The bars only repeat the sentence above. */}
+          <ol aria-hidden="true" className="flex gap-2">
+            {steps.map((name, index) => (
+              <li key={name} className={cn("h-2 flex-1 rounded-full", index < stepIndex ? "bg-ink" : index === stepIndex ? "bg-primary" : "bg-surface-strong")} />
+            ))}
+          </ol>
+          <h2 ref={stepHeading} tabIndex={-1} className="mt-2 text-3xl font-bold">
+            {step === "lookup" ? form.wizard.lookupTitle : step === "send" ? form.wizard.reviewTitle : form.wizard.steps[step]}
+          </h2>
+        </div>
+      ) : null}
+
+      {wizard && lookup && step === "lookup" ? (
+        <>
+          <p className="text-xl">{form.wizard.lookupIntro}</p>
+          <Section title={form.wizard.steps.lookup}>
+            <Field
+              id="entity-lookup"
+              label={form.wizard.lookupLabel}
+              hint={form.wizard.lookupHint}
+              type="search"
+              autoComplete="off"
+              maxLength={100}
+              value={lookupText}
+              onChange={(event) => {
+                setLookupText(event.target.value);
+                setFound(null);
+              }}
+            />
+            {found ? (
+              <div role="status" className="flex flex-col items-start gap-3 rounded-md border-2 border-ink bg-surface p-4">
+                <p className="flex items-start gap-2 text-xl font-bold">
+                  <Info aria-hidden="true" className="mt-1 size-6 shrink-0" />
+                  {format(form.wizard.found, { name: found.name })}
+                </p>
+                <p>{form.wizard.foundText}</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setFound(null);
+                    goTo(stepIndex + 1);
+                  }}
+                >
+                  {form.wizard.notMine}
+                </Button>
+              </div>
+            ) : lookupText.trim().length >= LOOKUP_MIN_LENGTH ? (
+              lookupMatches(lookup, lookupText).length ? (
+                <ul aria-label={form.wizard.lookupResults} className="flex flex-col gap-2">
+                  {lookupMatches(lookup, lookupText).map((entry) => (
+                    <li key={`${entry.name}-${entry.address}`}>
+                      <button
+                        type="button"
+                        onClick={() => setFound(entry)}
+                        className="flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-4 rounded-md border-2 border-ink bg-card px-3 py-2 text-left hover:bg-surface"
+                      >
+                        <span className="font-bold">{entry.name}</span>
+                        <span className="text-muted-foreground">{entry.address}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p role="status">{form.wizard.lookupNone}</p>
+              )
+            ) : null}
+          </Section>
+          <Section title={form.wizard.firstTime}>
+            <div>
+              <Button variant="secondary" onClick={() => goTo(stepIndex + 1)}>
+                {form.wizard.register}
+              </Button>
+            </div>
+          </Section>
+        </>
+      ) : null}
+
+      <div hidden={!shows("entity")} className="flex flex-col gap-6">
       <Section title={form.sections.resource}>
         <Field label={form.fields.name} required maxLength={200} {...textProps("name")} />
         <Field label={form.fields.address} required maxLength={200} autoComplete="off" {...textProps("address")} />
@@ -184,8 +354,10 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
         />
       </Section>
 
-      <div className="flex flex-col gap-4">
-        <h2 id={fieldId(["services"])} className="text-2xl font-bold">
+      </div>
+
+      <div hidden={!shows("services")} className="flex flex-col gap-4">
+        <h2 id={fieldId(["services"])} tabIndex={-1} className={cn("text-2xl font-bold", wizard && "sr-only")}>
           {form.sections.services}
         </h2>
         {values.services.map((service, index) => (
@@ -250,6 +422,49 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
           </div>
         </Section>
       ) : (
+        <div hidden={!shows("send")} className="flex flex-col gap-6">
+        {/* Built when the step opens, so it always shows the current values, also on a translated page. */}
+        {wizard && step === "send" ? (
+          <Section title={form.wizard.reviewEntity}>
+            <p>{form.wizard.reviewIntro}</p>
+            <dl className="flex flex-col gap-1">
+              <dt className="sr-only">{form.fields.name}</dt>
+              <dd className="text-xl font-bold">{values.name}</dd>
+              <dt className="sr-only">{form.fields.address}</dt>
+              <dd>
+                {values.address}
+                {isDistrictSlug(values.district) ? ` · ${districtName(values.district)}` : ""}
+              </dd>
+              {values.phone ? (
+                <>
+                  <dt className="sr-only">{form.fields.phone}</dt>
+                  <dd className="tabular-nums">{values.phone}</dd>
+                </>
+              ) : null}
+            </dl>
+            <div>
+              <Button variant="secondary" onClick={() => goTo(steps.indexOf("entity"))}>
+                {form.wizard.change}
+                <span className="sr-only">: {form.wizard.steps.entity}</span>
+              </Button>
+            </div>
+            <h3 className="text-xl font-bold">{form.wizard.reviewServices}</h3>
+            <ul className="flex flex-col gap-2">
+              {values.services.map((service) => (
+                <li key={service.key} className="rounded-md border-2 border-ink p-3">
+                  <p className="font-bold">{serviceTypes.find((type) => type.slug === service.type)?.name ?? form.wizard.noService}</p>
+                  <p className="tabular-nums">{hoursSummary(service.hours, form.wizard.days) || form.wizard.noHours}</p>
+                </li>
+              ))}
+            </ul>
+            <div>
+              <Button variant="secondary" onClick={() => goTo(steps.indexOf("services"))}>
+                {form.wizard.change}
+                <span className="sr-only">: {form.wizard.steps.services}</span>
+              </Button>
+            </div>
+          </Section>
+        ) : null}
         <Section title={form.sections.submitter}>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field id="submitterName" name="submitterName" label={form.fields.submitterName} maxLength={200} autoComplete="name" />
@@ -275,14 +490,37 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
             <input id="company_url" name="company_url" type="text" tabIndex={-1} autoComplete="off" />
           </div>
         </Section>
+        </div>
       )}
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-3 border-t border-border-soft bg-background px-4 py-3">
-        {intents.map(({ intent, label, variant }) => (
-          <Button key={intent} type="submit" name="intent" value={intent} variant={variant ?? "secondary"} disabled={pending}>
-            <span key={pending ? "saving" : "label"}>{pending ? form.actions.saving : label}</span>
+        {wizard && stepIndex > 0 ? (
+          <Button variant="secondary" onClick={() => goTo(stepIndex - 1)} disabled={pending}>
+            <ArrowLeft aria-hidden="true" className="size-5" />
+            {form.wizard.back}
           </Button>
-        ))}
+        ) : null}
+        {wizard && !lastStep && step !== "lookup" ? (
+          <Button onClick={next} className="ml-auto">
+            {form.wizard.next}
+            <ArrowRight aria-hidden="true" className="size-5" />
+          </Button>
+        ) : null}
+        {!wizard || lastStep
+          ? intents.map(({ intent, label, variant }) => (
+              <Button
+                key={intent}
+                type="submit"
+                name="intent"
+                value={intent}
+                variant={variant ?? "secondary"}
+                disabled={pending}
+                className={wizard ? "ml-auto" : undefined}
+              >
+                <span key={pending ? "saving" : "label"}>{pending ? form.actions.saving : label}</span>
+              </Button>
+            ))
+          : null}
       </div>
     </form>
   );

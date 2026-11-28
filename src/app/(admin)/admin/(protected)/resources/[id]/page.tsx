@@ -11,22 +11,34 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import admin from "@/i18n/admin.es.json";
 import form from "@/i18n/form.es.json";
-import { getAdminResource, listServiceTypeOptions } from "@/lib/admin-queries";
+import { countReviewers, getAdminResource, listResourceHistory, listServiceTypeOptions } from "@/lib/admin-queries";
+import { canManage, canValidate } from "@/lib/permissions";
+import { formatDate } from "@/lib/dates";
+import { format } from "@/lib/format";
 import { requireStaff } from "@/lib/auth";
 import { regenerateLinkAction, saveResourceAction, setResourceActiveAction, setServiceActiveAction } from "../actions";
 
 export const metadata: Metadata = { title: admin.resources.heading };
 
-const intents = [
+const saveIntents = [
   { intent: "draft", label: form.actions.saveDraft },
   { intent: "pending", label: form.actions.sendToReview },
-  { intent: "publish", label: form.actions.publish, variant: "primary" as const },
 ];
+const publishIntent = { intent: "publish", label: form.actions.publish, variant: "primary" as const };
+
+/** Shown instead of the publish button to someone who may not validate this change. */
+function WhoValidates({ editor }: { editor: boolean }) {
+  return <p className="rounded-md border-2 border-ink bg-surface p-3 font-bold">{editor ? admin.roles.editorNote : admin.roles.reviewNote}</p>;
+}
 
 const backLink = "inline-flex min-h-11 items-center gap-2 font-bold text-primary underline";
 
 export default async function ResourcePage({ params, searchParams }: PageProps<"/admin/resources/[id]">) {
-  await requireStaff();
+  const session = await requireStaff();
+  // Anything saved here is the caller's own change.
+  const mayPublish = canValidate(session, { createdBy: session.staffId }, await countReviewers());
+  const mayManage = canManage(session);
+  const intents = mayPublish ? [...saveIntents, publishIntent] : saveIntents;
   const { id } = await params;
   const { saved } = await searchParams;
   const serviceTypes = await listServiceTypeOptions();
@@ -39,6 +51,7 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
           {admin.edit.back}
         </Link>
         <h1 className="text-3xl font-bold">{admin.edit.newHeading}</h1>
+        {mayPublish ? null : <WhoValidates editor={session.role === "editor"} />}
         <ResourceForm mode="staff" action={saveResourceAction} serviceTypes={serviceTypes} intents={intents} />
       </div>
     );
@@ -48,6 +61,7 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
   const data = await getAdminResource(id);
   if (!data) notFound();
   const { resource, input, services } = data;
+  const history = await listResourceHistory(resource.id);
 
   // Built from the address the staff member is using, so the link is right on
   // any domain without extra configuration.
@@ -70,6 +84,8 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
       </div>
       <SavedNotice saved={saved} />
 
+      {mayManage ? (
+      <>
       <section className="flex flex-col gap-4 rounded-2xl border border-border-soft bg-card p-4 shadow-card md:p-6">
         <h2 className="text-2xl font-bold">{admin.edit.visibility}</h2>
         <p className="text-muted-foreground">{admin.edit.visibilityHint}</p>
@@ -136,11 +152,14 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
           </Button>
         </form>
       </section>
+      </>
+      ) : null}
 
       <div className="flex flex-col gap-2">
         <h2 className="text-2xl font-bold">{admin.edit.editHeading}</h2>
         <p className="max-w-prose text-muted-foreground">{admin.edit.editIntro}</p>
       </div>
+      {mayPublish ? null : <WhoValidates editor={session.role === "editor"} />}
       <ResourceForm
         mode="staff"
         action={saveResourceAction}
@@ -149,6 +168,30 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
         hidden={{ resourceId: resource.id }}
         intents={intents}
       />
+
+      <section aria-labelledby="history-heading" className="flex flex-col gap-3 rounded-lg border-2 border-ink bg-card p-4 md:p-6">
+        <h2 id="history-heading" className="text-2xl font-bold">
+          {admin.history.heading}
+        </h2>
+        {history.length === 0 ? (
+          <p className="text-muted-foreground">{admin.history.empty}</p>
+        ) : (
+          <ol className="flex flex-col">
+            {history.map((entry) => (
+              <li key={entry.id} className="flex flex-col gap-1 border-l-2 border-ink py-2 pl-4">
+                <p className="font-bold">
+                  {admin.history[entry.status]}
+                  {entry.reviewer ? ` ${format(admin.history.by, { name: entry.reviewer })}` : ""}
+                </p>
+                <p className="text-base text-muted-foreground">
+                  {formatDate(entry.reviewedAt ?? entry.createdAt)} · {entry.source === "external" ? admin.history.fromForm : entry.source === "call" ? admin.history.fromCall : admin.history.fromStaff}
+                </p>
+                {entry.reviewNote ? <p className="whitespace-pre-line break-words text-base">{entry.reviewNote}</p> : null}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

@@ -52,6 +52,18 @@ async function seedStaffUser() {
     .onConflictDoNothing({ target: staffUsers.email })
     .returning({ id: staffUsers.id });
   console.log(inserted.length ? "Staff account: created" : "Staff account: already exists");
+
+  // Optional second account that can enter data but not publish.
+  const editorEmail = process.env.SEED_EDITOR_EMAIL?.trim().toLowerCase();
+  const editorPassword = process.env.SEED_EDITOR_PASSWORD;
+  if (!editorEmail || !editorPassword) return;
+  if (editorPassword.length < 12) throw new Error("SEED_EDITOR_PASSWORD must be at least 12 characters.");
+  const editor = await db
+    .insert(staffUsers)
+    .values({ email: editorEmail, name: "Edición Arrels", role: "editor", passwordHash: await hashPassword(editorPassword) })
+    .onConflictDoNothing({ target: staffUsers.email })
+    .returning({ id: staffUsers.id });
+  console.log(editor.length ? "Editor account: created" : "Editor account: already exists");
 }
 
 async function loadSeedResources(): Promise<{ label: string; resources: ResourceInputRaw[]; fromFile: boolean }> {

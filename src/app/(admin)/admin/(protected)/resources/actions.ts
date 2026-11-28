@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import form from "@/i18n/form.es.json";
-import { requireStaff } from "@/lib/auth";
+import { countReviewers, getRevisionAuthor } from "@/lib/admin-queries";
+import { requireReviewer, requireStaff } from "@/lib/auth";
+import { canValidate } from "@/lib/permissions";
 import { issuesToErrors, type FormResult } from "@/lib/form-state";
 import { refreshGuide } from "@/lib/guide/cache";
 import {
@@ -55,6 +57,11 @@ export async function saveResourceAction(_previous: FormResult, formData: FormDa
   if (!parsed.success) return { errors: issuesToErrors(parsed.error.issues) };
 
   const { intent, resourceId, revisionId } = meta.data;
+  if (intent === "publish") {
+    // A new revision is the caller's own; an existing one belongs to whoever wrote it.
+    const createdBy = revisionId ? await getRevisionAuthor(revisionId) : session.staffId;
+    if (!canValidate(session, { createdBy }, await countReviewers())) return { formError: form.errors.cannotValidate };
+  }
   let destination: string;
   try {
     const revision = await saveRevision(parsed.data, {
@@ -82,7 +89,7 @@ export async function saveResourceAction(_previous: FormResult, formData: FormDa
 }
 
 export async function rejectRevisionAction(formData: FormData): Promise<void> {
-  const session = await requireStaff();
+  const session = await requireReviewer();
   const revisionId = z.uuid().parse(formData.get("revisionId"));
   const note = String(formData.get("note") ?? "");
   try {
@@ -95,7 +102,7 @@ export async function rejectRevisionAction(formData: FormData): Promise<void> {
 }
 
 export async function setResourceActiveAction(formData: FormData): Promise<void> {
-  await requireStaff();
+  await requireReviewer();
   const resourceId = z.uuid().parse(formData.get("resourceId"));
   const active = formData.get("active") === "true";
   await setResourceActive(resourceId, active);
@@ -105,14 +112,14 @@ export async function setResourceActiveAction(formData: FormData): Promise<void>
 
 /** Issues a new secret update link for a resource and cancels the old one. */
 export async function regenerateLinkAction(formData: FormData): Promise<void> {
-  await requireStaff();
+  await requireReviewer();
   const resourceId = z.uuid().parse(formData.get("resourceId"));
   await regenerateEditToken(resourceId);
   redirect(`/admin/resources/${resourceId}?saved=link`);
 }
 
 export async function setServiceActiveAction(formData: FormData): Promise<void> {
-  await requireStaff();
+  await requireReviewer();
   const resourceId = z.uuid().parse(formData.get("resourceId"));
   const serviceId = z.uuid().parse(formData.get("serviceId"));
   const active = formData.get("active") === "true";

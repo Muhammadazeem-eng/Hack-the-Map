@@ -195,3 +195,25 @@ If time runs short, cut in this order: outlines on the PDF map (keep markers and
 
 - Files: `README.md`
 - Deploy to Vercel with the environment variables set. Run the ten steps in PRD section 9 on the deployed site. Update the README with the live URL and the setup commands.
+
+## Phase 5: Redesign from the UI mock-ups
+
+The mock-ups are 19 desktop screens (landing, results, resource panel, report modal, staff screens, organisation wizard). Decisions taken where the mock-ups are silent: headings in Roboto Slab and body text in Archivo; phone layouts are ours; the public category list is the landing page's eight needs, mapped onto the existing service types in `src/data/needs.ts`, so no data changes.
+
+**26. Needs, open-now and the new filters** — `src/data/needs.ts`, `src/lib/guide/open-now.ts`, `src/lib/guide/filters.ts`, tests. Eight needs; open, closed and opening-later status in Barcelona time, with overnight hours; filters for women, pets and open now; open places first.
+
+**27. Visual style** — `src/app/globals.css`, `src/lib/fonts.ts`, `src/components/ui/*`, `SiteHeader`, `SiteFooter`, `EmergencyBar`. Beige, ink and maroon with hard-edged cards.
+
+**28. Landing page** — `src/app/(public)/[locale]/page.tsx`, `src/components/landing/*`. Hero with real counts, need picker with a live count, map teaser, Social Services bands, three cards for professionals (the third links to Arrels' locator page), staff link in the footer.
+
+**29. Results and resource panel** — `src/app/(public)/[locale]/guia/page.tsx`, `src/app/(public)/[locale]/resource/[slug]/page.tsx`, `src/components/guide/*`. Filter bars, list beside the map, status badges, week strip per service, print one resource.
+
+**30. Report a problem** — anonymous notices from the resource panel, with a staff list.
+
+**31. Back office restyle** — sidebar, summary counts, search, expired reviews, history timeline, CSV export.
+
+**32. Roles, register a call, review interval** — editor and reviewer, nobody validates their own change, "nothing changed" confirmations.
+
+**33. Organisation wizard** — five steps, pre-filling public fields only.
+
+Left for after the hackathon: SMS code, email sending, Arabic.

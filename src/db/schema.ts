@@ -14,8 +14,10 @@ import {
 import { districtSlugs } from "../data/districts";
 import {
   petsPolicies,
+  reportKinds,
   revisionSources,
   revisionStatuses,
+  staffRoles,
   womenSpecificValues,
   type I18nText,
 } from "../lib/types";
@@ -26,6 +28,8 @@ export const revisionStatusEnum = pgEnum("revision_status", revisionStatuses);
 export const revisionSourceEnum = pgEnum("revision_source", revisionSources);
 export const womenSpecificEnum = pgEnum("women_specific", womenSpecificValues);
 export const petsPolicyEnum = pgEnum("pets_policy", petsPolicies);
+export const reportKindEnum = pgEnum("report_kind", reportKinds);
+export const staffRoleEnum = pgEnum("staff_role", staffRoles);
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -34,6 +38,7 @@ export const staffUsers = pgTable("staff_users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  role: staffRoleEnum("role").notNull().default("reviewer"),
   createdAt,
 });
 
@@ -163,4 +168,26 @@ export const revisions = pgTable(
     index("revisions_status_idx").on(t.status),
     index("revisions_resource_idx").on(t.resourceId),
   ],
+);
+
+/**
+ * Notices from visitors of the guide that something about a resource is wrong.
+ * Anonymous: no name, address or device is stored. A notice changes nothing by
+ * itself; staff check it and edit the resource through the usual workflow.
+ */
+export const problemReports = pgTable(
+  "problem_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    resourceId: uuid("resource_id")
+      .notNull()
+      .references(() => resources.id, { onDelete: "cascade" }),
+    kind: reportKindEnum("kind").notNull(),
+    // Free text from the visitor. Internal: never shown publicly.
+    message: text("message"),
+    createdAt,
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: uuid("resolved_by").references(() => staffUsers.id),
+  },
+  (t) => [index("problem_reports_open_idx").on(t.resolvedAt)],
 );

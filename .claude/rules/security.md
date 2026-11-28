@@ -3,7 +3,9 @@
 ## Access control
 
 - Every Server Action that changes data starts with `await requireStaff()`. A protected layout alone is not enough, because actions can be called directly.
-- The external form action is the single exception. It may only insert a revision with `source: "external"` and `status: "pending"`. It must never accept a status, a resource id or a staff id from the request.
+- Two public actions are the only exceptions, and each can do exactly one thing:
+  - The external form action may only insert a revision with `source: "external"` and `status: "pending"`. It must never accept a status, a resource id or a staff id from the request.
+  - The "something is wrong" action (`reportProblemAction`) may only insert an open notice in `problem_reports` for a published resource, found by its slug. It never changes a resource and never accepts a status or a staff id.
 - A token link gives read access to one resource's public fields and the right to propose a change. It never exposes internal fields.
 
 ## Data exposure
@@ -28,6 +30,7 @@
 - Render user-supplied text as text. Never use `dangerouslySetInnerHTML` with it.
 - The external form has a honeypot field and a length limit on every text field.
 - The external form accepts 10 submissions per hour per client address, and refuses new ones while more than 300 external submissions wait for review.
+- A "something is wrong" notice has a honeypot field, a fixed list of kinds and a 500-character text limit. One client address may send 5 per hour, and new ones are refused while more than 500 wait for staff. The text is internal: it is shown only in the back office, as plain text.
 - Rate-limit keys are salted hashes. Never store a raw IP address or email in `rate_limits`.
 
 ## Secrets
@@ -37,7 +40,7 @@
 
 ## Privacy
 
-- The guide stores information about resources, not about the people who use it.
+- The guide stores information about resources, not about the people who use it. A "something is wrong" notice holds the resource, the kind of problem and the optional text: no name, address or device.
 - No analytics, tracking pixels, advertising scripts or third-party cookies on public pages.
 - The PDF route logs nothing about which filters a person chose.
 - The visitor's position ("show where I am", or a point they set on the guide map) is asked for only when they press the button, and is kept in the browser (`src/lib/my-location.ts`). If they refuse, the guide works without it and shows no error.

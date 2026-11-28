@@ -1,40 +1,44 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. See design-system/hack-the-map/MASTER.md.
- * Use the token names in components; do not write raw hex values there.
+ * Design tokens, from the UI mock-ups: beige paper, near-black ink and Arrels
+ * maroon, with hard-edged cards. Use the token names in components; do not
+ * write raw hex values there.
  */
 @theme {
-  /* Arrels maroon and its darker and lighter steps. */
+  /* Arrels maroon. */
   --color-primary: #8a2003;
   --color-primary-hover: #6b1802;
-  --color-primary-soft: #f6e4dd;
+  --color-primary-soft: #f3e2da;
   --color-on-primary: #ffffff;
 
-  /* Warm paper and cardboard neutrals. */
-  --color-background: #fbf8f3;
+  /* Paper. */
+  --color-background: #f5eee4;
   --color-card: #ffffff;
-  --color-surface: #f3e7d6;
-  --color-surface-strong: #e6d2b5;
+  --color-surface: #eaddcd;
+  --color-surface-strong: #dccbb5;
   --color-cardboard: #c8a67a;
 
-  /* Warm ink for text and the footer. */
-  --color-foreground: #231815;
-  --color-muted-foreground: #5c4a42;
-  --color-ink: #2a1612;
+  /* Ink: text, borders and dark buttons. */
+  --color-foreground: #1f1f1d;
+  --color-muted-foreground: #57504a;
+  --color-ink: #1f1f1d;
   --color-on-ink: #ffffff;
-  --color-border: #8c7b6e;
-  --color-border-soft: #e2d5c3;
+  --color-border: #1f1f1d;
+  --color-border-soft: #d8cbb9;
 
   --color-danger: #b00020;
   --color-success: #1b5e20;
-  --color-ring: #231815;
+  --color-success-soft: #dcebdd;
+  --color-ring: #8a2003;
 
-  /* Swap this variable to use Arrels' own typeface when licence files are available. */
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-slab), ui-serif, Georgia, serif;
 
-  --shadow-card: 0 1px 2px rgb(35 24 21 / 0.06), 0 4px 12px rgb(35 24 21 / 0.06);
-  --shadow-card-hover: 0 2px 4px rgb(35 24 21 / 0.08), 0 10px 24px rgb(35 24 21 / 0.12);
+  /* Cards sit on a solid offset shadow, like cut paper. */
+  --shadow-card: 4px 4px 0 var(--color-ink);
+  --shadow-card-hover: 6px 6px 0 var(--color-ink);
+  --shadow-soft: 0 1px 2px rgb(31 31 29 / 0.08);
 }
 
 html {
@@ -45,8 +49,15 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+.font-heading {
+  font-family: var(--font-heading);
 }
 
 /* One visible focus ring everywhere. Never remove it. */
@@ -59,13 +70,17 @@ a {
   text-underline-offset: 0.2em;
 }
 
-/* Decorative cardboard band behind the page introduction. Never carries meaning. */
+/* The beige band behind page introductions. */
 .hero-band {
   background-color: var(--color-surface);
+}
+
+/* A decorative street pattern for the map teaser. It carries no information. */
+.map-pattern {
+  background-color: var(--color-surface-strong);
   background-image:
-    radial-gradient(circle at 88% 12%, var(--color-surface-strong) 0, transparent 38%),
-    radial-gradient(circle at 6% 96%, var(--color-surface-strong) 0, transparent 30%),
-    repeating-linear-gradient(90deg, rgb(200 166 122 / 0.14) 0 2px, transparent 2px 14px);
+    repeating-linear-gradient(45deg, rgb(245 238 228 / 0.55) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(-45deg, rgb(245 238 228 / 0.55) 0 2px, transparent 2px 22px);
 }
 
 /* How precise the visitor's position is, around the "you are here" marker. Leaflet sets SVG attributes; CSS overrides them. */
@@ -85,4 +100,18 @@ a {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Leaflet's zoom buttons are 30px by default: too small for a finger. */
+.leaflet-container .leaflet-bar a.leaflet-control-zoom-in,
+.leaflet-container .leaflet-bar a.leaflet-control-zoom-out {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--color-ink);
+}
+
+.leaflet-container .leaflet-control-zoom.leaflet-bar {
+  border: 2px solid var(--color-ink);
+  border-radius: 6px;
 }

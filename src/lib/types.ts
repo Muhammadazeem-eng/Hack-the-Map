@@ -8,11 +8,20 @@ export type I18nText = { es: string; ca?: string; en?: string };
 export const revisionStatuses = ["draft", "pending", "published", "rejected"] as const;
 export type RevisionStatus = (typeof revisionStatuses)[number];
 
-export const revisionSources = ["staff", "external"] as const;
+/** Where proposed content came from: the back office, the form for organisations, or a phone call noted by staff. */
+export const revisionSources = ["staff", "external", "call"] as const;
 export type RevisionSource = (typeof revisionSources)[number];
+
+/** An editor enters data and notes calls. A reviewer also validates, publishes and hides. */
+export const staffRoles = ["editor", "reviewer"] as const;
+export type StaffRole = (typeof staffRoles)[number];
 
 export const womenSpecificValues = ["none", "exclusive", "separate"] as const;
 export type WomenSpecific = (typeof womenSpecificValues)[number];
+
+/** What a visitor says is wrong with a resource. */
+export const reportKinds = ["closed", "hours", "conditions", "address", "other"] as const;
+export type ReportKind = (typeof reportKinds)[number];
 
 export const petsPolicies = ["allowed", "at_door", "not_allowed", "unknown"] as const;
 export type PetsPolicy = (typeof petsPolicies)[number];

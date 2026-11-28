@@ -20,7 +20,7 @@ npm run db:import-excel -- "file.xlsx"   # Jotform export into the review queue,
 - Public pages and the PDF read data only through `src/lib/guide/queries.ts`. Never import `src/db` in anything under `src/app/(public)`, `src/app/api/guide` or `src/components/guide`.
 - Internal fields (`internal_notes`, `contact_person`, `contact_email`, `edit_token`) never appear in `PublicResource`.
 - Social Services resources are shown with every filter combination, on screen and in the PDF.
-- Every server action that changes data calls `requireStaff()` first. The one exception is the external form action, which can only create a `pending` revision.
+- Every server action that changes data calls `requireStaff()` first. The two exceptions are the external form action, which can only create a `pending` revision, and the "something is wrong" action, which can only create an open notice for staff.
 - Collect no data about people who use the guide: no analytics, no tracking, no accounts.
 - Arrels' Excel export holds personal data. Never commit it or anything derived from it.
 - No paid services and no service that needs an API key or billing account (Google Maps API, Mapbox, paid geocoders). Plain links to Google Maps are fine. See the development goals in PRD section 1.

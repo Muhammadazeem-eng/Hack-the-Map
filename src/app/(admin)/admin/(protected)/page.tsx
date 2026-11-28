@@ -36,7 +36,7 @@ function RevisionList({ items, action, empty }: { items: Revision[]; action: str
               </span>
               <span className="inline-flex items-center gap-1">
                 <Building2 aria-hidden="true" className="size-4" />
-                {item.source === "external" ? admin.queue.sourceExternal : admin.queue.sourceStaff}
+                {item.source === "external" ? admin.queue.sourceExternal : item.source === "call" ? admin.queue.sourceCall : admin.queue.sourceStaff}
               </span>
               <span>{districtName(item.district)}</span>
               <span>{format(admin.queue.received, { date: formatDate(item.createdAt) })}</span>

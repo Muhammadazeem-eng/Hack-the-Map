@@ -10,7 +10,8 @@ import { TextareaField } from "@/components/ui/Field";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import admin from "@/i18n/admin.es.json";
 import form from "@/i18n/form.es.json";
-import { getRevisionForReview, listServiceTypeOptions } from "@/lib/admin-queries";
+import { countReviewers, getRevisionForReview, listServiceTypeOptions } from "@/lib/admin-queries";
+import { canManage, canValidate } from "@/lib/permissions";
 import { requireStaff } from "@/lib/auth";
 import { diffInputs } from "@/lib/revision-diff";
 import { resourceInputSchema } from "@/lib/validation/resource";
@@ -22,7 +23,7 @@ const backLink = "inline-flex min-h-11 items-center gap-2 font-bold text-primary
 const card = "flex flex-col gap-4 rounded-2xl border border-border-soft bg-card p-4 shadow-card md:p-6";
 
 export default async function ReviewPage({ params }: PageProps<"/admin/revisions/[id]">) {
-  await requireStaff();
+  const session = await requireStaff();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const data = await getRevisionForReview(id);
@@ -33,10 +34,11 @@ export default async function ReviewPage({ params }: PageProps<"/admin/revisions
   const isOpen = revision.status === "draft" || revision.status === "pending";
   const serviceTypes = await listServiceTypeOptions();
 
+  const mayPublish = canValidate(session, { createdBy: revision.createdBy }, await countReviewers());
   const intents = [
     { intent: revision.status === "draft" ? "draft" : "pending", label: form.actions.saveChanges },
     ...(revision.status === "draft" ? [{ intent: "pending", label: form.actions.sendToReview }] : []),
-    { intent: "publish", label: form.actions.publish, variant: "primary" as const },
+    ...(mayPublish ? [{ intent: "publish", label: form.actions.publish, variant: "primary" as const }] : []),
   ];
 
   const hidden: Record<string, string> = { revisionId: revision.id };
@@ -56,10 +58,10 @@ export default async function ReviewPage({ params }: PageProps<"/admin/revisions
         <StatusBadge status={revision.status} />
       </div>
 
-      {revision.source === "external" ? (
+      {revision.source === "external" || revision.source === "call" ? (
         <section className={card}>
-          <h2 className="text-2xl font-bold">{admin.review.submitter}</h2>
-          <p className="font-bold">{admin.queue.sourceExternal}</p>
+          <h2 className="text-2xl font-bold">{revision.source === "call" ? admin.review.call : admin.review.submitter}</h2>
+          <p className="font-bold">{revision.source === "call" ? admin.queue.sourceCall : admin.queue.sourceExternal}</p>
           {revision.submitterName ? (
             <p className="flex items-center gap-2">
               <UserRound aria-hidden="true" className="size-5 shrink-0" />
@@ -74,7 +76,7 @@ export default async function ReviewPage({ params }: PageProps<"/admin/revisions
           ) : null}
           {revision.submitterNote ? (
             <div>
-              <h3 className="font-bold">{admin.review.submitterNote}</h3>
+              <h3 className="font-bold">{revision.source === "call" ? admin.review.callNote : admin.review.submitterNote}</h3>
               <p className="whitespace-pre-wrap">{revision.submitterNote}</p>
             </div>
           ) : null}
@@ -101,6 +103,12 @@ export default async function ReviewPage({ params }: PageProps<"/admin/revisions
             hidden={hidden}
             intents={intents}
           />
+          {mayPublish ? null : (
+            <p className="rounded-md border-2 border-ink bg-surface p-3 font-bold">
+              {session.role === "editor" ? admin.roles.editorNote : admin.roles.reviewNote}
+            </p>
+          )}
+          {canManage(session) ? (
           <section className={card}>
             <h2 className="text-2xl font-bold">{admin.review.rejectHeading}</h2>
             <p className="text-muted-foreground">{admin.review.rejectHint}</p>
@@ -114,6 +122,7 @@ export default async function ReviewPage({ params }: PageProps<"/admin/revisions
               </div>
             </form>
           </section>
+          ) : null}
         </>
       ) : (
         <p className="font-bold">{admin.review.alreadyReviewed}</p>

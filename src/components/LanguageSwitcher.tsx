@@ -11,9 +11,9 @@ type Props = { current: Locale; label: string };
 
 function Links({ current, label, rest, query }: Props & { rest: string; query: string }) {
   return (
-    <nav aria-label={label} className="flex items-center gap-2">
-      <Languages aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-      <ul className="flex rounded-full border border-border bg-background p-1">
+    <nav aria-label={label} className="flex items-center gap-1 rounded-md border-2 border-ink bg-card p-1">
+      <Languages aria-hidden="true" className="ml-1 size-5 shrink-0" />
+      <ul className="flex">
         {locales.map((locale) => {
           const isCurrent = locale === current;
           return (
@@ -23,16 +23,16 @@ function Links({ current, label, rest, query }: Props & { rest: string; query: s
                 href={`/${locale}${rest ? `/${rest}` : ""}${query}`}
                 lang={locale}
                 hrefLang={locale}
+                title={localeNames[locale]}
                 aria-current={isCurrent ? "true" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full px-4 text-base transition-colors duration-150",
-                  // The current language is filled and bold, so it does not depend on colour.
-                  isCurrent
-                    ? "bg-primary font-bold text-on-primary"
-                    : "text-foreground hover:bg-surface hover:underline",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded px-2 text-base font-bold uppercase",
+                  // The current language is filled, so it does not depend on colour alone.
+                  isCurrent ? "bg-ink text-on-ink" : "text-foreground hover:bg-surface hover:underline",
                 )}
               >
-                {localeNames[locale]}
+                <span aria-hidden="true">{locale}</span>
+                <span className="sr-only">{localeNames[locale]}</span>
               </a>
             </li>
           );

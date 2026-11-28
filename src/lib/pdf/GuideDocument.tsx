@@ -5,6 +5,7 @@ import { districtName } from "@/data/districts";
 import { formatDate } from "@/lib/dates";
 import type { GuideFilters, NumberedResource } from "@/lib/guide/filters";
 import { hasFilters } from "@/lib/guide/filters";
+import { needs as allNeeds } from "@/data/needs";
 import { closesNextDay, formatTime, groupHours } from "@/lib/guide/hours";
 import type { PublicService, ServiceTypeInfo } from "@/lib/guide/public-resource";
 import { format, localeTags, pick, type Dictionary, type Locale } from "@/lib/i18n";
@@ -199,7 +200,17 @@ export function GuideDocument({
     const type = serviceTypes.find((item) => item.slug === slug);
     return type ? pick(type.name, locale) : slug;
   });
-  const filterText = [typeNames.join(", "), filters.districts.map(districtName).join(", ")].filter(Boolean).join(" · ");
+  const needNames = allNeeds.filter((need) => filters.needs?.includes(need.slug)).map((need) => pick(need.name, locale));
+  const chosen = filters.only?.length ? matches.map((item) => item.resource.name) : [];
+  const filterText = [
+    [...needNames, ...typeNames].join(", "),
+    filters.districts.map(districtName).join(", "),
+    filters.women ? guide.forWomen : "",
+    filters.pets ? guide.withPet : "",
+    chosen.join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const personalised = hasFilters(filters);
 
   return (

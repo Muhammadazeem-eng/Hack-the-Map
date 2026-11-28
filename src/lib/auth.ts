@@ -6,11 +6,13 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { staffUsers } from "@/db/schema";
 import { verifyPassword } from "@/lib/password";
+import { canManage } from "@/lib/permissions";
+import type { StaffRole } from "@/lib/types";
 
 const COOKIE_NAME = "arrels_session";
 const SESSION_HOURS = 8;
 
-export type Session = { staffId: string; name: string };
+export type Session = { staffId: string; name: string; role: StaffRole };
 
 // Hash of a random value nobody knows. Compared against when the email is unknown,
 // so both kinds of failure take similar time.
@@ -76,11 +78,12 @@ export async function getSession(): Promise<Session | null> {
   // The account is read on every request, so removing a staff member closes
   // their session at once instead of when the cookie expires.
   const [user] = await db
-    .select({ id: staffUsers.id, name: staffUsers.name })
+    .select({ id: staffUsers.id, name: staffUsers.name, role: staffUsers.role })
     .from(staffUsers)
     .where(eq(staffUsers.id, staffId))
     .limit(1);
-  return user ? { staffId: user.id, name: user.name } : null;
+  // The role is read here too, so changing it takes effect on the next request.
+  return user ? { staffId: user.id, name: user.name, role: user.role } : null;
 }
 
 /**
@@ -91,5 +94,15 @@ export async function getSession(): Promise<Session | null> {
 export async function requireStaff(): Promise<Session> {
   const session = await getSession();
   if (!session) redirect("/admin/login");
+  return session;
+}
+
+/**
+ * Like requireStaff(), for actions only a reviewer may take: hiding or showing
+ * a resource, replacing an update link, rejecting a proposal, closing a notice.
+ */
+export async function requireReviewer(): Promise<Session> {
+  const session = await requireStaff();
+  if (!canManage(session)) redirect("/admin?saved=forbidden");
   return session;
 }
