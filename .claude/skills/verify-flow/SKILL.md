@@ -24,7 +24,7 @@ Do each step and record pass or fail with what you saw.
 4. Open it. Set its position on the map, change the closing time to 13:00, and choose "Validate and publish".
 5. Open `/es`. The resource must have a marker on the map and a row in the list.
 6. Open its sheet. Hours must read 9:00 to 13:00. Search the page source for "NOTA INTERNA 123"; it must not be there.
-7. Select the "Showers" filter and the "Ciutat Vella" district. The resource is shown, resources without showers are hidden, and the Social Services block is still shown.
+7. Select the "Showers" filter and the "Ciutat Vella" district. The resource is shown, resources without showers are hidden, and the Social Services block is still shown. Districts do not hide places (PRD F4): the map shows "Estás aquí" at the centre of Ciutat Vella instead.
 8. Press the download button. The PDF must contain the resource, a map with numbered markers, the Social Services block and today's date. It must not contain "NOTA INTERNA 123".
 9. In the back office, edit the resource, change the phone number and save as pending. The public sheet must still show the old number. Validate the change; the sheet must now show the new number.
 10. Deactivate the resource. It must be gone from the guide and from a new PDF.

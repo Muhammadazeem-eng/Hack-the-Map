@@ -2,6 +2,7 @@ import { DoorOpen, List, Map as MapIcon, MapPin, ShieldCheck } from "lucide-reac
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DistrictPosition } from "@/components/guide/DistrictPosition";
 import { FilterBar } from "@/components/guide/FilterBar";
 import type { MapPoint } from "@/components/guide/GuideMap";
 import { GuideMapLoader } from "@/components/guide/GuideMapLoader";
@@ -56,6 +57,7 @@ async function GuideContent({
   return (
     <div className="flex flex-col gap-8">
       <FilterBar locale={locale} dictionary={dictionary} filters={filters} view={view} serviceTypes={serviceTypes} />
+      <DistrictPosition districts={filters.districts} />
 
       {/* Keyed by the selection: when filters change, React swaps these blocks whole
           instead of editing text in place, which a translated page cannot survive. */}

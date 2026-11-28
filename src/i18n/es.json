@@ -13,6 +13,7 @@
     "heading": "¿Qué necesitas?",
     "filtersServices": "Tipo de servicio",
     "filtersDistricts": "Distrito",
+    "filtersDistrictsHint": "Elige dónde estás: el mapa y el PDF se centran ahí. Se siguen mostrando todos los lugares.",
     "clearFilters": "Quitar filtros",
     "viewList": "Lista",
     "viewMap": "Mapa",

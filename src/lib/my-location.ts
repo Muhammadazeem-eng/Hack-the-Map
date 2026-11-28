@@ -4,12 +4,15 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The visitor's own position on the guide map: from the device ("show where I
- * am"), or a point they set on the map by hand, because a laptop without GPS
- * can be far off, and a volunteer may print a guide for somewhere else.
+ * am"), a point they set on the map by hand (a laptop without GPS can be far
+ * off, and a volunteer may print a guide for somewhere else), or the centre of
+ * the districts they selected. The most recent choice wins.
  *
- * Privacy: the position lives in this browser tab. It reaches the server only
- * when the visitor ticks "include my position" on the PDF download; see
- * src/lib/validation/print-position.ts and .claude/rules/security.md.
+ * Privacy: a device or hand-set position lives in this browser tab. It reaches
+ * the server only when the visitor ticks "include my position" on the PDF
+ * download; see src/lib/validation/print-position.ts and
+ * .claude/rules/security.md. A district centre says nothing about the person
+ * beyond the districts already in the address, so it is always sent.
  *
  * When the device cannot or may not give a position, `device` becomes
  * "unavailable" and the "show where I am" button disappears. The guide shows
@@ -18,9 +21,9 @@ import { useSyncExternalStore } from "react";
 export type MyPosition = {
   lat: number;
   lng: number;
-  /** Metres. Null when the point was set by hand. */
+  /** Metres. Null when the point was set by hand or comes from districts. */
   accuracy: number | null;
-  source: "device" | "manual";
+  source: "device" | "manual" | "district";
 };
 
 export type MyLocationState = {
@@ -32,7 +35,9 @@ export type MyLocationEvent =
   | { type: "request" }
   | { type: "success"; lat: number; lng: number; accuracy: number }
   | { type: "failure" }
-  | { type: "set"; lat: number; lng: number };
+  | { type: "set"; lat: number; lng: number }
+  | { type: "district"; lat: number; lng: number }
+  | { type: "districtCleared" };
 
 export const initialLocationState: MyLocationState = { device: "idle", position: null };
 
@@ -53,6 +58,11 @@ export function nextLocationState(state: MyLocationState, event: MyLocationEvent
       return state.device === "unavailable" ? state : { ...state, device: "unavailable" };
     case "set":
       return { ...state, position: { lat: event.lat, lng: event.lng, accuracy: null, source: "manual" } };
+    case "district":
+      return { ...state, position: { lat: event.lat, lng: event.lng, accuracy: null, source: "district" } };
+    case "districtCleared":
+      // Only a position that came from districts goes away with them.
+      return state.position?.source === "district" ? { ...state, position: null } : state;
   }
 }
 
@@ -115,4 +125,17 @@ export function requestMyLocation() {
 /** Sets the position to a point the visitor chose on the map. */
 export function setMyPosition(lat: number, lng: number) {
   dispatch({ type: "set", lat, lng });
+}
+
+let appliedDistricts: string | null = null;
+
+/**
+ * Follows the district selection: their centre becomes the position, and
+ * clearing them clears it. Acts only when the selection itself changes, so
+ * ticking a service type never overwrites a point the visitor set afterwards.
+ */
+export function followDistricts(key: string, centre: { lat: number; lng: number } | null) {
+  if (key === appliedDistricts) return;
+  appliedDistricts = key;
+  dispatch(centre ? { type: "district", lat: centre.lat, lng: centre.lng } : { type: "districtCleared" });
 }

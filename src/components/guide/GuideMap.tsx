@@ -6,7 +6,13 @@ import { Check, Crosshair, LocateFixed, MapPin, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { cn } from "@/lib/cn";
-import { checkMyLocationSupport, requestMyLocation, setMyPosition, useMyLocation } from "@/lib/my-location";
+import {
+  checkMyLocationSupport,
+  requestMyLocation,
+  setMyPosition,
+  useMyLocation,
+  type MyPosition,
+} from "@/lib/my-location";
 import { useActive } from "@/lib/use-active";
 
 export type MapPoint = {
@@ -75,7 +81,12 @@ function youAreHereIcon(label: string): L.DivIcon {
   });
 }
 
-/** Draws the visitor's position, if they have one. Centres the map on a position from the device. */
+/** How close to zoom in on a position. A district centre stands for a larger area than a device fix. */
+function zoomFor(position: MyPosition): number {
+  return position.source === "district" ? 14 : 15;
+}
+
+/** Draws the visitor's position, if they have one, and centres the map on a new one. */
 function YouAreHere({ label }: { label: string }) {
   const map = useMap();
   const { position } = useMyLocation();
@@ -83,9 +94,9 @@ function YouAreHere({ label }: { label: string }) {
 
   useEffect(() => {
     // A point set by hand is already where the visitor is looking.
-    if (!position || position.source !== "device") return;
+    if (!position || position.source === "manual") return;
     // No animation, for the same reason as in FitToPoints.
-    map.setView([position.lat, position.lng], Math.max(map.getZoom(), 15), { animate: false });
+    map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
   }, [map, position]);
 
   if (!position) return null;
@@ -213,10 +224,14 @@ function LocationControls({ labels, map }: { labels: LocateLabels; map: L.Map | 
 
 function FitToPoints({ points }: { points: MapPoint[] }) {
   const map = useMap();
+  const { position } = useMyLocation();
   const key = points.map((point) => point.id).join(",");
 
   useEffect(() => {
-    if (points.length === 0) {
+    if (position) {
+      // With a position, the map stays around it when the places change.
+      map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
+    } else if (points.length === 0) {
       map.setView(BARCELONA, 12, { animate: false });
     } else if (points.length === 1) {
       map.setView([points[0].lat, points[0].lng], 15, { animate: false });

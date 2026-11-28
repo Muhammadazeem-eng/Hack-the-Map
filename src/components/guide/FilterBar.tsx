@@ -6,7 +6,7 @@ import { districts } from "@/data/districts";
 import { cn } from "@/lib/cn";
 import {
   filtersToQuery,
-  hasFilters,
+  hasSelection,
   toggleDistrict,
   toggleType,
   type GuideFilters,
@@ -95,6 +95,8 @@ export function FilterBar({ locale, dictionary, filters, view, serviceTypes }: P
 
       <div className="flex flex-col gap-3">
         <h3 className="text-xl font-bold">{guide.filtersDistricts}</h3>
+        {/* Districts no longer hide places, so say what choosing one does. */}
+        <p className="-mt-1 text-muted-foreground">{guide.filtersDistrictsHint}</p>
         <ul className="flex flex-wrap gap-2">
           {districts.map((district) => (
             <li key={`${district.slug}-${filters.districts.includes(district.slug)}`}>
@@ -110,7 +112,7 @@ export function FilterBar({ locale, dictionary, filters, view, serviceTypes }: P
         </ul>
       </div>
 
-      {hasFilters(filters) ? (
+      {hasSelection(filters) ? (
         <p>
           <Link
             href={`/${locale}${filtersToQuery({ types: [], districts: [] }, extra)}#results`}

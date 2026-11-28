@@ -13,6 +13,7 @@
     "heading": "What do you need?",
     "filtersServices": "Type of service",
     "filtersDistricts": "District",
+    "filtersDistrictsHint": "Choose where you are: the map and the PDF centre there. All places are still shown.",
     "clearFilters": "Clear filters",
     "viewList": "List",
     "viewMap": "Map",

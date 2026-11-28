@@ -31,7 +31,10 @@ export function PdfDownload({ href, fields, label, hint, includeLabel, a4 }: Pro
   const { position } = useMyLocation();
   const [include, setInclude] = useState(false);
   const checkboxId = useId();
-  const sent = include && position ? roundPrintPosition(position) : null;
+  // A district centre is no more personal than the districts already in the address,
+  // so it always goes along. A device or hand-set point only when the visitor ticks the box.
+  const fromDistricts = position?.source === "district";
+  const sent = position && (fromDistricts || include) ? roundPrintPosition(position) : null;
 
   const content = (
     <>
@@ -42,7 +45,7 @@ export function PdfDownload({ href, fields, label, hint, includeLabel, a4 }: Pro
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {position ? (
+      {position && !fromDistricts ? (
         <div className="flex min-h-11 items-center gap-2">
           <input
             id={checkboxId}

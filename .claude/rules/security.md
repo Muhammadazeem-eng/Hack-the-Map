@@ -41,7 +41,7 @@
 - No analytics, tracking pixels, advertising scripts or third-party cookies on public pages.
 - The PDF route logs nothing about which filters a person chose.
 - The visitor's position ("show where I am", or a point they set on the guide map) is asked for only when they press the button, and is kept in the browser (`src/lib/my-location.ts`). If they refuse, the guide works without it and shows no error.
-- The position reaches the server only when the visitor ticks "include my position" for the PDF. It is then rounded to three decimals (about 100 m) in the browser, sent in a POST body (never in the URL, which hosting logs keep), and validated with `parsePrintPosition()` in `src/lib/validation/print-position.ts`. The server never logs, stores or caches it.
+- A device or hand-set position reaches the server only when the visitor ticks "include my position" for the PDF. The centre of the selected districts is sent with every download, without the tick, because it reveals nothing beyond the districts already in the address. Either way it is rounded to three decimals (about 100 m) in the browser, sent in a POST body (never in the URL, which hosting logs keep), and validated with `parsePrintPosition()` in `src/lib/validation/print-position.ts`. The server never logs, stores or caches it.
 
 ## Secret update links
 

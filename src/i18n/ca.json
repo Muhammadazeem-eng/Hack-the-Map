@@ -13,6 +13,7 @@
     "heading": "Què necessites?",
     "filtersServices": "Tipus de servei",
     "filtersDistricts": "Districte",
+    "filtersDistrictsHint": "Tria on ets: el mapa i el PDF s'hi centren. Es continuen mostrant tots els llocs.",
     "clearFilters": "Treure filtres",
     "viewList": "Llista",
     "viewMap": "Mapa",

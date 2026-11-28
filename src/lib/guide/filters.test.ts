@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { PublicResource } from "./public-resource";
-import { filterGuide, filtersToQuery, hasFilters, numberGuide, parseFilters, parseView, toggleDistrict, toggleType } from "./filters";
+import {
+  districtCentre,
+  filterGuide,
+  filtersToQuery,
+  hasFilters,
+  hasSelection,
+  numberGuide,
+  parseFilters,
+  parseView,
+  toggleDistrict,
+  toggleType,
+} from "./filters";
 
 function resource(name: string, district: PublicResource["district"], types: string[]): PublicResource {
   return {
@@ -84,8 +95,42 @@ describe("toggles", () => {
     expect(toggleType(empty, "food").types).toEqual(["food"]);
     expect(toggleType({ ...empty, types: ["food", "shower"] }, "food").types).toEqual(["shower"]);
     expect(toggleDistrict(empty, "gracia").districts).toEqual(["gracia"]);
+  });
+});
+
+describe("hasFilters and hasSelection", () => {
+  const empty = { types: [], districts: [] };
+
+  it("counts only service types as narrowing the results", () => {
     expect(hasFilters(empty)).toBe(false);
-    expect(hasFilters(toggleDistrict(empty, "gracia"))).toBe(true);
+    expect(hasFilters(toggleDistrict(empty, "gracia"))).toBe(false);
+    expect(hasFilters(toggleType(empty, "food"))).toBe(true);
+  });
+
+  it("counts districts as a selection, so 'clear filters' still appears", () => {
+    expect(hasSelection(empty)).toBe(false);
+    expect(hasSelection(toggleDistrict(empty, "gracia"))).toBe(true);
+    expect(hasSelection(toggleType(empty, "food"))).toBe(true);
+  });
+});
+
+describe("districtCentre", () => {
+  it("is null when no district is selected", () => {
+    expect(districtCentre([])).toBeNull();
+  });
+
+  it("is the district's own centre for one district", () => {
+    expect(districtCentre(["ciutat-vella"])).toEqual({ lat: 41.3803, lng: 2.1774 });
+  });
+
+  it("is the mean of the centres for several districts", () => {
+    const centre = districtCentre(["ciutat-vella", "eixample"]);
+    expect(centre?.lat).toBeCloseTo((41.3803 + 41.3915) / 2, 6);
+    expect(centre?.lng).toBeCloseTo((2.1774 + 2.1649) / 2, 6);
+  });
+
+  it("does not depend on the order of selection", () => {
+    expect(districtCentre(["gracia", "les-corts", "eixample"])).toEqual(districtCentre(["eixample", "gracia", "les-corts"]));
   });
 });
 
@@ -108,13 +153,15 @@ describe("filterGuide", () => {
     expect(names(filterGuide(all, { types: ["food"], districts: [] }).matches)).toEqual(["Duchas Poblenou", "Comedor Raval"]);
   });
 
-  it("filters by district", () => {
-    expect(names(filterGuide(all, { types: [], districts: ["gracia"] }).matches)).toEqual(["Duchas Gracia"]);
+  it("does not narrow by district: districts set the position instead", () => {
+    const withDistrict = filterGuide(all, { types: [], districts: ["gracia"] });
+    expect(names(withDistrict.matches)).toEqual(names(filterGuide(all, { types: [], districts: [] }).matches));
   });
 
-  it("combines service type and several districts, as in the brief's example", () => {
+  it("narrows by service type only, whatever districts are selected", () => {
     const guide = filterGuide(all, { types: ["shower"], districts: ["ciutat-vella", "sant-marti"] });
-    expect(names(guide.matches)).toEqual(["Duchas Raval", "Duchas Poblenou"]);
+    const sameWithout = filterGuide(all, { types: ["shower"], districts: [] });
+    expect(names(guide.matches)).toEqual(names(sameWithout.matches));
   });
 
   it("keeps Social Services visible with every filter combination", () => {

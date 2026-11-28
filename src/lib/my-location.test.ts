@@ -35,6 +35,27 @@ describe("nextLocationState", () => {
     });
   });
 
+  it("takes the centre of the selected districts as the position", () => {
+    expect(nextLocationState(initialLocationState, { type: "district", lat: 41.385, lng: 2.17 })).toEqual({
+      device: "idle",
+      position: { lat: 41.385, lng: 2.17, accuracy: null, source: "district" },
+    });
+  });
+
+  it("lets a later district choice replace a point set by hand, and the other way round", () => {
+    const manual = nextLocationState(initialLocationState, { type: "set", lat: 41.4, lng: 2.15 });
+    const district = nextLocationState(manual, { type: "district", lat: 41.385, lng: 2.17 });
+    expect(district.position?.source).toBe("district");
+    expect(nextLocationState(district, { type: "set", lat: 41.4, lng: 2.15 }).position?.source).toBe("manual");
+  });
+
+  it("clears the position when the districts are cleared, but only if it came from them", () => {
+    const district = nextLocationState(initialLocationState, { type: "district", lat: 41.385, lng: 2.17 });
+    expect(nextLocationState(district, { type: "districtCleared" }).position).toBeNull();
+    const manual = nextLocationState(initialLocationState, { type: "set", lat: 41.4, lng: 2.15 });
+    expect(nextLocationState(manual, { type: "districtCleared" })).toBe(manual);
+  });
+
   it("replaces a device position with a point set by hand, and the other way round", () => {
     const manual = nextLocationState({ device: "idle", position: devicePosition }, { type: "set", lat: 41.4, lng: 2.15 });
     expect(manual.position?.source).toBe("manual");

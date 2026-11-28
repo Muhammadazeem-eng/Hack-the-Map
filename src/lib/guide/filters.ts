@@ -1,8 +1,14 @@
-import { districtSlugs, type DistrictSlug } from "@/data/districts";
+import { districts as allDistricts, districtSlugs, type DistrictSlug } from "@/data/districts";
 import { serviceTypeSeeds } from "@/data/service-types";
 import type { PublicResource } from "@/lib/guide/public-resource";
 
-/** What a person has chosen to see. Empty lists mean "everything". */
+/**
+ * What a person has chosen. Service types narrow the results; an empty list
+ * means "everything". Districts do not narrow anything: they set the "you are
+ * here" point to their centre (see districtCentre), because a position says
+ * more than a district boundary. This deviates from the brief on purpose; see
+ * PRD.md, F4.
+ */
 export type GuideFilters = { types: string[]; districts: DistrictSlug[] };
 export type GuideView = "list" | "map";
 
@@ -63,8 +69,29 @@ export function toggleDistrict(filters: GuideFilters, slug: DistrictSlug): Guide
   return { ...filters, districts };
 }
 
+/** True when the results are narrowed. Only service types narrow them; districts set a position. */
 export function hasFilters(filters: GuideFilters): boolean {
+  return filters.types.length > 0;
+}
+
+/** True when anything at all is selected, districts included. For "clear filters". */
+export function hasSelection(filters: GuideFilters): boolean {
   return filters.types.length > 0 || filters.districts.length > 0;
+}
+
+/**
+ * The point that stands for the selected districts: the centre of one district,
+ * or the mean of the centres of several. Null when none is selected. A plain
+ * mean of coordinates is accurate enough across a city.
+ */
+export function districtCentre(slugs: DistrictSlug[]): { lat: number; lng: number } | null {
+  const centres = allDistricts.filter((district) => slugs.includes(district.slug)).map((district) => district.centroid);
+  if (centres.length === 0) return null;
+  const sum = centres.reduce((total, centre) => ({ lat: total.lat + centre.lat, lng: total.lng + centre.lng }), {
+    lat: 0,
+    lng: 0,
+  });
+  return { lat: sum.lat / centres.length, lng: sum.lng / centres.length };
 }
 
 /**
@@ -81,10 +108,10 @@ export function filterGuide(resources: PublicResource[], filters: GuideFilters):
       socialServices.push(resource);
       continue;
     }
+    // Districts are deliberately not checked here: they set the position, not the selection.
     const typeOk =
       filters.types.length === 0 || resource.services.some((service) => filters.types.includes(service.type.slug));
-    const districtOk = filters.districts.length === 0 || filters.districts.includes(resource.district);
-    if (typeOk && districtOk) matches.push(resource);
+    if (typeOk) matches.push(resource);
   }
   return { socialServices, matches };
 }
