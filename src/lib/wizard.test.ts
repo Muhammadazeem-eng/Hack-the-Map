@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { lookupMatches, stepForField, stepsFor } from "./wizard";
+import { lookupMatches, stepForField, stepsFor, toggleServiceType } from "./wizard";
 
 describe("stepsFor", () => {
   it("starts with the search for a new organisation", () => {
-    expect(stepsFor(true)).toEqual(["lookup", "entity", "services", "send"]);
+    expect(stepsFor(true)).toEqual(["lookup", "entity", "services", "details", "send"]);
   });
   it("skips the search for an organisation that came with its own link", () => {
-    expect(stepsFor(false)).toEqual(["entity", "services", "send"]);
+    expect(stepsFor(false)).toEqual(["entity", "services", "details", "send"]);
   });
 });
 
@@ -16,8 +16,9 @@ describe("stepForField", () => {
     expect(stepForField("f-district")).toBe("entity");
     expect(stepForField("f-website")).toBe("entity");
     expect(stepForField("f-services")).toBe("services");
-    expect(stepForField("f-services-0-type")).toBe("services");
-    expect(stepForField("f-services-2-hours-1-closes")).toBe("services");
+    expect(stepForField("service-picker")).toBe("services");
+    expect(stepForField("f-services-0-type")).toBe("details");
+    expect(stepForField("f-services-2-hours-1-closes")).toBe("details");
     expect(stepForField("submitterEmail")).toBe("send");
   });
 });
@@ -43,5 +44,27 @@ describe("lookupMatches", () => {
   });
   it("treats what is typed as text", () => {
     expect(lookupMatches(entries, ".*.*")).toEqual([]);
+  });
+});
+
+describe("toggleServiceType", () => {
+  const blank = () => ({ type: "", note: "" });
+  it("lets an organisation tick several services, each with its own entry", () => {
+    let services = [blank()];
+    services = toggleServiceType(services, "food", blank);
+    services = toggleServiceType(services, "shower", blank);
+    services = toggleServiceType(services, "health", blank);
+    expect(services.map((service) => service.type)).toEqual(["food", "shower", "health"]);
+  });
+  it("reuses the first blank entry instead of leaving an empty one behind", () => {
+    expect(toggleServiceType([blank()], "food", blank)).toEqual([{ type: "food", note: "" }]);
+  });
+  it("unticking removes that service and keeps what was written for the others", () => {
+    const services = [{ type: "food", note: "comedor" }, { type: "shower", note: "duchas" }];
+    expect(toggleServiceType(services, "food", blank)).toEqual([{ type: "shower", note: "duchas" }]);
+  });
+  it("keeps the details of a service that stays ticked", () => {
+    const services = [{ type: "food", note: "comedor" }];
+    expect(toggleServiceType(services, "shower", blank)[0]).toEqual({ type: "food", note: "comedor" });
   });
 });

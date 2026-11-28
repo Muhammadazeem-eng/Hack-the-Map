@@ -112,7 +112,8 @@
       "lookup": "Tu entidad",
       "entity": "Datos de la entidad",
       "services": "Servicios",
-      "send": "Revisar y enviar"
+      "send": "Revisar y enviar",
+      "details": "Detalles de cada servicio"
     },
     "back": "Atrás",
     "next": "Siguiente",
@@ -144,6 +145,11 @@
       "5": "V",
       "6": "S",
       "7": "D"
-    }
+    },
+    "pickTitle": "¿Qué servicios ofrecéis?",
+    "pickIntro": "Marca todos los servicios que ofrece tu entidad. En el paso siguiente indicarás los horarios y condiciones de cada uno.",
+    "pickOne": "Marca al menos un servicio.",
+    "pickLegend": "Servicios que ofrece la entidad",
+    "detailsIntro": "Cada servicio tiene sus propios horarios y condiciones. Rellena un bloque por servicio."
   }
 }

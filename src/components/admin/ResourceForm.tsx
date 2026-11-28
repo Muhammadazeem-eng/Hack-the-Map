@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CircleAlert, Info, Lock, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Lock, Plus } from "lucide-react";
 import {
   useActionState,
   useEffect,
@@ -14,6 +14,8 @@ import {
 } from "react";
 import { I18nField } from "@/components/admin/I18nField";
 import { LocationPicker } from "@/components/admin/LocationPicker";
+import { ServiceIcon } from "@/components/guide/ServiceIcon";
+import { serviceTypeSeeds } from "@/data/service-types";
 import { ServiceFieldset, type ServiceTypeOption } from "@/components/admin/ServiceFieldset";
 import { Button } from "@/components/ui/Button";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
@@ -34,7 +36,16 @@ import {
 } from "@/lib/form-state";
 import { hoursSummary } from "@/lib/guide/hours";
 import { resourceInputSchema, type ResourceInput } from "@/lib/validation/resource";
-import { LOOKUP_MIN_LENGTH, lookupMatches, stepForField, stepsFor, type LookupEntry, type WizardStep } from "@/lib/wizard";
+import {
+  LOOKUP_MIN_LENGTH,
+  lookupMatches,
+  SERVICE_PICKER_ID,
+  stepForField,
+  stepsFor,
+  toggleServiceType,
+  type LookupEntry,
+  type WizardStep,
+} from "@/lib/wizard";
 
 type Props = {
   /** "staff" shows everything. "external" hides internal fields, translations and the map. */
@@ -55,6 +66,7 @@ type Props = {
 };
 
 const noSubscription = () => () => {};
+const typeIcons = new Map(serviceTypeSeeds.map((type) => [type.slug, type.icon]));
 
 function Section({ title, children, tone }: { title: string; children: ReactNode; tone?: "internal" }) {
   return (
@@ -115,13 +127,21 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
   };
 
   const next = () => {
-    const problems = check().filter((error) => stepForField(error.path) === step);
+    const problems =
+      step === "services"
+        ? // On this step the only question is which services are offered.
+          values.services.some((service) => service.type)
+          ? []
+          : [{ path: SERVICE_PICKER_ID, message: form.wizard.pickOne }]
+        : check().filter((error) => stepForField(error.path) === step);
     if (problems.length) {
       setLocalErrors(problems);
       requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
     setLocalErrors(null);
+    // A blank entry left beside ticked services would only produce errors on the next step.
+    if (step === "services") set("services", values.services.filter((service) => service.type));
     goTo(stepIndex + 1);
   };
 
@@ -224,7 +244,13 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
             ))}
           </ol>
           <h2 ref={stepHeading} tabIndex={-1} className="mt-2 text-3xl font-bold">
-            {step === "lookup" ? form.wizard.lookupTitle : step === "send" ? form.wizard.reviewTitle : form.wizard.steps[step]}
+            {step === "lookup"
+              ? form.wizard.lookupTitle
+              : step === "send"
+                ? form.wizard.reviewTitle
+                : step === "services"
+                  ? form.wizard.pickTitle
+                  : form.wizard.steps[step]}
           </h2>
         </div>
       ) : null}
@@ -356,10 +382,46 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
 
       </div>
 
-      <div hidden={!shows("services")} className="flex flex-col gap-4">
+      {wizard && step === "services" ? (
+        <fieldset id={SERVICE_PICKER_ID} tabIndex={-1} className="flex flex-col gap-3">
+          <legend className="sr-only">{form.wizard.pickLegend}</legend>
+          <p className="text-xl">{form.wizard.pickIntro}</p>
+          {serviceTypes.map((type) => {
+            const ticked = values.services.some((service) => service.type === type.slug);
+            return (
+              <label
+                key={type.slug}
+                className={cn(
+                  "flex min-h-14 cursor-pointer items-center gap-4 rounded-md border-2 bg-card px-4 py-2 text-lg font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                  // The tick, not the border, says it is chosen.
+                  ticked ? "border-ink bg-surface" : "border-border-soft hover:border-ink",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={ticked}
+                  onChange={() => set("services", toggleServiceType(values.services, type.slug, emptyService))}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={cn("flex size-7 shrink-0 items-center justify-center rounded border-2 border-ink", ticked ? "bg-ink text-on-ink" : "bg-card")}
+                >
+                  {ticked ? <Check className="size-5" /> : null}
+                </span>
+                <ServiceIcon name={typeIcons.get(type.slug) ?? ""} className={cn("size-6 shrink-0", ticked && "text-primary")} />
+                {type.name}
+              </label>
+            );
+          })}
+        </fieldset>
+      ) : null}
+
+      <div hidden={!shows("details")} className="flex flex-col gap-4">
         <h2 id={fieldId(["services"])} tabIndex={-1} className={cn("text-2xl font-bold", wizard && "sr-only")}>
           {form.sections.services}
         </h2>
+        {wizard ? <p className="text-xl">{form.wizard.detailsIntro}</p> : null}
         {values.services.map((service, index) => (
           <ServiceFieldset
             key={service.key}
@@ -458,7 +520,7 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
               ))}
             </ul>
             <div>
-              <Button variant="secondary" onClick={() => goTo(steps.indexOf("services"))}>
+              <Button variant="secondary" onClick={() => goTo(steps.indexOf("details"))}>
                 {form.wizard.change}
                 <span className="sr-only">: {form.wizard.steps.services}</span>
               </Button>
