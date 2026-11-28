@@ -1,13 +1,12 @@
-import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GuideShell } from "@/components/guide/GuideShell";
-import { ResourceCard } from "@/components/guide/ResourceCard";
+import { NearbyList } from "@/components/guide/NearbyList";
 import { filtersToQuery, hasFilters, numberGuide, parseFilters, parseView, printFilters, wantedTypes } from "@/lib/guide/filters";
 import { barcelonaNow, resourceStatus, sortByOpen } from "@/lib/guide/open-now";
 import { getGuide } from "@/lib/guide/queries";
-import { format, getDictionary, isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/guia">): Promise<Metadata> {
   const { locale } = await params;
@@ -35,7 +34,6 @@ async function Results({ params, searchParams }: PageProps<"/[locale]/guia">) {
     socialServices: found.socialServices,
     matches: sortByOpen(found.matches, (resource) => resourceStatus(resource, now, types)),
   });
-  const total = items.length;
   const link = filtersToQuery(filters);
 
   return (
@@ -49,32 +47,18 @@ async function Results({ params, searchParams }: PageProps<"/[locale]/guia">) {
     >
       {/* Keyed by the selection: when filters change, React swaps this block whole
           instead of editing text in place, which a translated page cannot survive. */}
-      <div key={`list-${link}`} className="flex flex-col gap-3">
-        <h1 aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 text-2xl font-bold">
-          {total === 1 ? guide.resultsOne : format(guide.results, { count: total })}
-          <span className="font-sans text-base font-normal text-muted-foreground">
-            · {hasFilters(filters) ? guide.openFirst : guide.allShown}
-          </span>
-        </h1>
-        <ul className="flex flex-col gap-3">
-          {items.map((item) => (
-            <ResourceCard
-              key={item.resource.id}
-              item={item}
-              // A Social Services office is judged by all it offers, not by what was searched.
-              status={resourceStatus(item.resource, now, item.kind === "social" ? [] : types)}
-              locale={locale}
-              dictionary={dictionary}
-              query={link}
-            />
-          ))}
-        </ul>
-        {found.matches.length === 0 ? (
-          <p className="flex items-start gap-3 rounded-lg border-2 border-dashed border-ink bg-card p-3">
-            <SearchX aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
-            <span>{guide.noResults}</span>
-          </p>
-        ) : null}
+      <div key={`list-${link}`}>
+        <NearbyList
+          items={items}
+          // A Social Services office is judged by all it offers, not by what was searched.
+          statuses={Object.fromEntries(
+            items.map((item) => [item.resource.id, resourceStatus(item.resource, now, item.kind === "social" ? [] : types)]),
+          )}
+          locale={locale}
+          dictionary={dictionary}
+          query={link}
+          note={hasFilters(filters) ? guide.openFirst : guide.allShown}
+        />
       </div>
     </GuideShell>
   );

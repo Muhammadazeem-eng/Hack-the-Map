@@ -92,6 +92,14 @@ a {
   fill-opacity: 0.08;
 }
 
+/* The chosen distance around the starting point. Long dashes and no fill, unlike the accuracy circle. */
+.nearby-radius {
+  stroke: var(--color-ink);
+  stroke-width: 3;
+  stroke-dasharray: 14 8;
+  fill: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

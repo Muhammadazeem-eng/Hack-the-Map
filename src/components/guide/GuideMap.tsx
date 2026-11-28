@@ -6,6 +6,7 @@ import { Check, Crosshair, LocateFixed, MapPin, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { cn } from "@/lib/cn";
+import { arrangeNearby } from "@/lib/guide/nearby";
 import {
   checkMyLocationSupport,
   requestMyLocation,
@@ -101,22 +102,40 @@ function zoomFor(position: MyPosition): number {
   return position.source === "district" ? 14 : 15;
 }
 
-/** Draws the visitor's position, if they have one, and centres the map on a new one. */
-function YouAreHere({ label }: { label: string }) {
+/** Shows the area around the position: the whole chosen distance, or a close view when any distance is allowed. */
+function showAround(map: L.Map, position: MyPosition, radiusKm: number | null) {
+  // No animation, for the same reason as in FitToPoints.
+  if (radiusKm !== null) {
+    map.fitBounds(L.latLng(position.lat, position.lng).toBounds(radiusKm * 2000), { animate: false });
+  } else {
+    map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
+  }
+}
+
+/** Draws the visitor's position and the chosen distance around it, and centres the map on a new one. */
+function YouAreHere({ label, showRadius }: { label: string; showRadius: boolean }) {
   const map = useMap();
-  const { position } = useMyLocation();
+  const { position, radiusKm } = useMyLocation();
   const icon = useMemo(() => youAreHereIcon(label), [label]);
+  const radius = showRadius ? radiusKm : null;
 
   useEffect(() => {
-    // A point set by hand is already where the visitor is looking.
+    // A point set by hand is already where the visitor is looking, unless the distance changed.
     if (!position || position.source === "manual") return;
-    // No animation, for the same reason as in FitToPoints.
-    map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
-  }, [map, position]);
+    showAround(map, position, radius);
+  }, [map, position, radius]);
 
   if (!position) return null;
   return (
     <>
+      {radius !== null ? (
+        // The edge of the chosen distance: places beyond it are left out of the list and the map.
+        <Circle
+          center={[position.lat, position.lng]}
+          radius={radius * 1000}
+          pathOptions={{ className: "nearby-radius", interactive: false }}
+        />
+      ) : null}
       {position.accuracy !== null ? (
         <Circle
           center={[position.lat, position.lng]}
@@ -239,7 +258,7 @@ function LocationControls({ labels, map }: { labels: LocateLabels; map: L.Map | 
 
 function FitToPoints({ points, selectedId }: { points: MapPoint[]; selectedId?: string }) {
   const map = useMap();
-  const { position } = useMyLocation();
+  const { position, radiusKm } = useMyLocation();
   const key = `${selectedId ?? ""}:${points.map((point) => point.id).join(",")}`;
 
   useEffect(() => {
@@ -249,7 +268,7 @@ function FitToPoints({ points, selectedId }: { points: MapPoint[]; selectedId?: 
       map.setView([selected.lat, selected.lng], 15, { animate: false });
     } else if (position) {
       // With a position, the map stays around it when the places change.
-      map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
+      showAround(map, position, radiusKm);
     } else if (points.length === 0) {
       map.setView(BARCELONA, 12, { animate: false });
     } else if (points.length === 1) {
@@ -284,7 +303,15 @@ function FitToPoints({ points, selectedId }: { points: MapPoint[]; selectedId?: 
 }
 
 /** The guide on a map. Numbers match the list, so the map is never the only way in. */
-export default function GuideMap({ points, label, detailsLabel, locate, selectedId, className }: Props) {
+export default function GuideMap({ points: allPoints, label, detailsLabel, locate, selectedId, className }: Props) {
+  const { position, radiusKm } = useMyLocation();
+  // The same order, distance limit and numbers as the list (src/lib/guide/nearby.ts).
+  // With a resource sheet open nothing is left out, so the place being read about stays on the map.
+  const radius = selectedId ? null : radiusKm;
+  const points = useMemo(
+    () => (position ? arrangeNearby(allPoints, (point) => point, position, radius) : allPoints),
+    [allPoints, position, radius],
+  );
   const icons = useMemo(
     () => new Map(points.map((point) => [point.id, numberIcon(point, point.id === selectedId)])),
     [points, selectedId],
@@ -309,7 +336,7 @@ export default function GuideMap({ points, label, detailsLabel, locate, selected
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <FitToPoints points={points} selectedId={selectedId} />
-        {locate ? <YouAreHere label={locate.marker} /> : null}
+        {locate ? <YouAreHere label={locate.marker} showRadius={!selectedId} /> : null}
         {points.map((point) => (
           <Marker
             key={point.id}

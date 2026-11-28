@@ -3,6 +3,7 @@
 import { Download } from "lucide-react";
 import { useId, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
+import { RADIUS_FIELD, radiusToField } from "@/lib/guide/nearby";
 import { useMyLocation } from "@/lib/my-location";
 import { PRINT_POSITION_FIELDS, roundPrintPosition } from "@/lib/validation/print-position";
 
@@ -28,7 +29,7 @@ const a4Classes = "inline-flex min-h-11 cursor-pointer items-center font-bold te
  * before it leaves the browser. See src/lib/validation/print-position.ts.
  */
 export function PdfDownload({ href, fields, label, hint, includeLabel, a4 }: Props) {
-  const { position } = useMyLocation();
+  const { position, radiusKm } = useMyLocation();
   const [include, setInclude] = useState(false);
   const checkboxId = useId();
   // A district centre is no more personal than the districts already in the address,
@@ -66,6 +67,8 @@ export function PdfDownload({ href, fields, label, hint, includeLabel, a4 }: Pro
           )}
           <input type="hidden" name={PRINT_POSITION_FIELDS.lat} value={String(sent.lat)} />
           <input type="hidden" name={PRINT_POSITION_FIELDS.lng} value={String(sent.lng)} />
+          {/* The PDF leaves out the same far places as the screen; see src/lib/guide/nearby.ts. */}
+          <input type="hidden" name={RADIUS_FIELD} value={radiusToField(radiusKm)} />
           <button type="submit" className={buttonClasses("primary")} title={hint}>
             {content}
           </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { DEFAULT_RADIUS_KM } from "@/lib/guide/nearby";
 
 /**
  * The visitor's own position on the guide map: from the device ("show where I
@@ -29,6 +30,8 @@ export type MyPosition = {
 export type MyLocationState = {
   device: "idle" | "locating" | "unavailable";
   position: MyPosition | null;
+  /** How far from the position places are shown, in km. Null means any distance. See src/lib/guide/nearby.ts. */
+  radiusKm: number | null;
 };
 
 export type MyLocationEvent =
@@ -37,9 +40,10 @@ export type MyLocationEvent =
   | { type: "failure" }
   | { type: "set"; lat: number; lng: number }
   | { type: "district"; lat: number; lng: number }
-  | { type: "districtCleared" };
+  | { type: "districtCleared" }
+  | { type: "radius"; km: number | null };
 
-export const initialLocationState: MyLocationState = { device: "idle", position: null };
+export const initialLocationState: MyLocationState = { device: "idle", position: null, radiusKm: DEFAULT_RADIUS_KM };
 
 /** Pure state transition, kept separate so it can be tested without a browser. */
 export function nextLocationState(state: MyLocationState, event: MyLocationEvent): MyLocationState {
@@ -49,6 +53,7 @@ export function nextLocationState(state: MyLocationState, event: MyLocationEvent
     case "success":
       if (state.device !== "locating") return state;
       return {
+        ...state,
         device: "idle",
         position: { lat: event.lat, lng: event.lng, accuracy: event.accuracy, source: "device" },
       };
@@ -63,6 +68,8 @@ export function nextLocationState(state: MyLocationState, event: MyLocationEvent
     case "districtCleared":
       // Only a position that came from districts goes away with them.
       return state.position?.source === "district" ? { ...state, position: null } : state;
+    case "radius":
+      return state.radiusKm === event.km ? state : { ...state, radiusKm: event.km };
   }
 }
 
@@ -125,6 +132,11 @@ export function requestMyLocation() {
 /** Sets the position to a point the visitor chose on the map. */
 export function setMyPosition(lat: number, lng: number) {
   dispatch({ type: "set", lat, lng });
+}
+
+/** How far from the position places are shown. Null means any distance. */
+export function setRadius(km: number | null) {
+  dispatch({ type: "radius", km });
 }
 
 let appliedDistricts: string | null = null;

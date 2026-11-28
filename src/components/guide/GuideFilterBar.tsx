@@ -1,7 +1,9 @@
 import { Check, Clock, PawPrint, Square, SquareCheck, Venus, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DistrictPosition } from "@/components/guide/DistrictPosition";
 import { PdfDownload } from "@/components/guide/PdfDownload";
+import { RadiusSelect } from "@/components/guide/RadiusSelect";
 import { ServiceIcon } from "@/components/guide/ServiceIcon";
 import { ZoneSelect } from "@/components/guide/ZoneSelect";
 import { districts } from "@/data/districts";
@@ -120,6 +122,9 @@ export function GuideFilterBar({ locale, dictionary, filters, printCount }: Prop
               })),
             ]}
           />
+          {/* The chosen zone's centre becomes the starting point; renders nothing itself. */}
+          <DistrictPosition districts={current.districts} />
+          <RadiusSelect label={guide.radiusLabel} anyLabel={guide.radiusAll} locale={locale} />
 
           {hasFilters(current) ? (
             <Link href={base} scroll={false} className="inline-flex min-h-11 items-center gap-1 px-2 font-bold underline">

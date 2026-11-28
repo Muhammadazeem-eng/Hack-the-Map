@@ -1,14 +1,23 @@
-import { ChevronRight, Landmark } from "lucide-react";
+import { ChevronRight, Landmark, Navigation } from "lucide-react";
 import Link from "next/link";
 import { OpenBadge } from "@/components/guide/OpenBadge";
 import { ServiceIcon } from "@/components/guide/ServiceIcon";
 import { districtName } from "@/data/districts";
 import { cn } from "@/lib/cn";
 import type { NumberedResource } from "@/lib/guide/filters";
+import { formatDistance } from "@/lib/guide/nearby";
 import type { OpenStatus } from "@/lib/guide/open-now";
 import { format, pick, type Dictionary, type Locale } from "@/lib/i18n";
 
-type Props = { item: NumberedResource; status: OpenStatus; locale: Locale; dictionary: Dictionary; query: string };
+type Props = {
+  item: NumberedResource;
+  status: OpenStatus;
+  locale: Locale;
+  dictionary: Dictionary;
+  query: string;
+  /** Kilometres from the starting point, when there is one. */
+  distanceKm?: number | null;
+};
 
 /** The number badge. Social Services are square, the rest round, as on the map. */
 export function NumberBadge({ number, kind, label }: { number: number; kind: NumberedResource["kind"]; label: string }) {
@@ -25,7 +34,7 @@ export function NumberBadge({ number, kind, label }: { number: number; kind: Num
   );
 }
 
-export function ResourceCard({ item, status, locale, dictionary, query }: Props) {
+export function ResourceCard({ item, status, locale, dictionary, query, distanceKm }: Props) {
   const { resource, number, kind } = item;
   const { guide } = dictionary;
   const social = kind === "social";
@@ -64,6 +73,12 @@ export function ResourceCard({ item, status, locale, dictionary, query }: Props)
         <span className="text-base text-muted-foreground">
           {resource.address} · {districtName(resource.district)}
         </span>
+        {distanceKm !== undefined && distanceKm !== null ? (
+          <span className="inline-flex items-center gap-1.5 text-base font-bold">
+            <Navigation aria-hidden="true" className="size-5 shrink-0" />
+            {format(guide.distanceAway, { distance: formatDistance(distanceKm, locale) })}
+          </span>
+        ) : null}
       </Link>
     </li>
   );
