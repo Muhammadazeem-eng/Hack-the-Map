@@ -1,28 +1,65 @@
 import { describe, expect, it } from "vitest";
-import { nextLocationState, type MyLocationState } from "./my-location";
+import { initialLocationState, nextLocationState, type MyLocationState } from "./my-location";
 
-const position = { lat: 41.38, lng: 2.17, accuracy: 30 };
+const fix = { type: "success", lat: 41.38, lng: 2.17, accuracy: 30 } as const;
+const devicePosition = { lat: 41.38, lng: 2.17, accuracy: 30, source: "device" } as const;
 
 describe("nextLocationState", () => {
-  it("goes from idle to locating to found", () => {
-    const locating = nextLocationState({ status: "idle" }, { type: "request" });
-    expect(locating).toEqual({ status: "locating" });
-    expect(nextLocationState(locating, { type: "success", position })).toEqual({ status: "found", position });
+  it("goes from idle to locating to a device position", () => {
+    const locating = nextLocationState(initialLocationState, { type: "request" });
+    expect(locating).toEqual({ device: "locating", position: null });
+    expect(nextLocationState(locating, fix)).toEqual({ device: "idle", position: devicePosition });
   });
 
-  it("becomes unavailable on any failure, so the button disappears without an error", () => {
-    expect(nextLocationState({ status: "locating" }, { type: "failure" })).toEqual({ status: "unavailable" });
+  it("marks the device unavailable on any failure, so its button disappears without an error", () => {
+    const locating = nextLocationState(initialLocationState, { type: "request" });
+    expect(nextLocationState(locating, { type: "failure" })).toEqual({ device: "unavailable", position: null });
   });
 
-  it("stays unavailable, whatever happens next", () => {
-    const unavailable: MyLocationState = { status: "unavailable" };
+  it("never asks the device again once it is unavailable", () => {
+    const unavailable: MyLocationState = { device: "unavailable", position: null };
     expect(nextLocationState(unavailable, { type: "request" })).toBe(unavailable);
-    expect(nextLocationState(unavailable, { type: "success", position })).toBe(unavailable);
+    expect(nextLocationState(unavailable, fix)).toBe(unavailable);
   });
 
-  it("keeps a known position while it is refreshed, and when the refresh fails", () => {
-    const found: MyLocationState = { status: "found", position };
-    expect(nextLocationState(found, { type: "request" })).toBe(found);
-    expect(nextLocationState(found, { type: "failure" })).toBe(found);
+  it("keeps a known position when a later request fails", () => {
+    const refreshing: MyLocationState = { device: "locating", position: devicePosition };
+    expect(nextLocationState(refreshing, { type: "failure" })).toEqual({ device: "unavailable", position: devicePosition });
+  });
+
+  it("lets the visitor set a point by hand, even when the device is unavailable", () => {
+    const unavailable: MyLocationState = { device: "unavailable", position: null };
+    expect(nextLocationState(unavailable, { type: "set", lat: 41.4, lng: 2.15 })).toEqual({
+      device: "unavailable",
+      position: { lat: 41.4, lng: 2.15, accuracy: null, source: "manual" },
+    });
+  });
+
+  it("takes the centre of the selected districts as the position", () => {
+    expect(nextLocationState(initialLocationState, { type: "district", lat: 41.385, lng: 2.17 })).toEqual({
+      device: "idle",
+      position: { lat: 41.385, lng: 2.17, accuracy: null, source: "district" },
+    });
+  });
+
+  it("lets a later district choice replace a point set by hand, and the other way round", () => {
+    const manual = nextLocationState(initialLocationState, { type: "set", lat: 41.4, lng: 2.15 });
+    const district = nextLocationState(manual, { type: "district", lat: 41.385, lng: 2.17 });
+    expect(district.position?.source).toBe("district");
+    expect(nextLocationState(district, { type: "set", lat: 41.4, lng: 2.15 }).position?.source).toBe("manual");
+  });
+
+  it("clears the position when the districts are cleared, but only if it came from them", () => {
+    const district = nextLocationState(initialLocationState, { type: "district", lat: 41.385, lng: 2.17 });
+    expect(nextLocationState(district, { type: "districtCleared" }).position).toBeNull();
+    const manual = nextLocationState(initialLocationState, { type: "set", lat: 41.4, lng: 2.15 });
+    expect(nextLocationState(manual, { type: "districtCleared" })).toBe(manual);
+  });
+
+  it("replaces a device position with a point set by hand, and the other way round", () => {
+    const manual = nextLocationState({ device: "idle", position: devicePosition }, { type: "set", lat: 41.4, lng: 2.15 });
+    expect(manual.position?.source).toBe("manual");
+    const locating = nextLocationState(manual, { type: "request" });
+    expect(nextLocationState(locating, fix).position).toEqual(devicePosition);
   });
 });

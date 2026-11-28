@@ -1,9 +1,9 @@
-import { Check, Clock, PawPrint, Printer, Square, SquareCheck, Venus, X } from "lucide-react";
+import { Check, Clock, PawPrint, Square, SquareCheck, Venus, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PdfDownload } from "@/components/guide/PdfDownload";
 import { ServiceIcon } from "@/components/guide/ServiceIcon";
 import { ZoneSelect } from "@/components/guide/ZoneSelect";
-import { buttonClasses } from "@/components/ui/Button";
 import { districts } from "@/data/districts";
 import { needs } from "@/data/needs";
 import { cn } from "@/lib/cn";
@@ -49,6 +49,7 @@ export function GuideFilterBar({ locale, dictionary, filters, printCount }: Prop
   const current: GuideFilters = { ...filters, only: [] };
   const to = (next: GuideFilters) => `${base}${filtersToQuery(next)}`;
   const zone = current.districts[0] ?? "";
+  const printed = printFilters(current);
 
   return (
     <nav aria-label={guide.filterBy} className="border-b-2 border-ink bg-surface">
@@ -127,16 +128,23 @@ export function GuideFilterBar({ locale, dictionary, filters, printCount }: Prop
             </Link>
           ) : null}
 
-          {/* A plain link: the PDF is a file, not a page of the app. */}
-          <a
-            key={`print-${printCount}`}
-            href={`/api/guide/pdf${filtersToQuery(printFilters(current), { locale })}`}
-            className={buttonClasses("primary", "ml-auto")}
-            title={hasFilters(current) ? guide.downloadHint : guide.downloadSheetHint}
-          >
-            <Printer aria-hidden="true" className="size-5" />
-            {printCount === 1 ? guide.printMineOne : format(guide.printMine, { count: printCount })}
-          </a>
+          {/* A plain link, or a POST form when the visitor chose to include their position. */}
+          <div key={`print-${printCount}`} className="ml-auto">
+            <PdfDownload
+              href={`/api/guide/pdf${filtersToQuery(printed, { locale })}`}
+              fields={{
+                locale,
+                needs: (printed.needs ?? []).join(","),
+                types: printed.types.join(","),
+                districts: printed.districts.join(","),
+                women: printed.women ? "1" : "",
+                pets: printed.pets ? "1" : "",
+              }}
+              label={printCount === 1 ? guide.printMineOne : format(guide.printMine, { count: printCount })}
+              hint={hasFilters(current) ? guide.downloadHint : guide.downloadSheetHint}
+              includeLabel={guide.includeMyPosition}
+            />
+          </div>
         </div>
       </div>
     </nav>

@@ -217,3 +217,114 @@ export function labelSpots(rings: Point[][], frame: { width: number; height: num
   }
   return spots.sort((a, b) => b.room - a.room);
 }
+
+/**
+ * Scale of the detail map: 1 cm on paper is 125 m. Streets and their names are
+ * readable, and the A4 map covers about 2.3 km across, a walk of half an hour.
+ */
+export const DETAIL_SCALE = 12_500;
+/** PDF points per kilometre at DETAIL_SCALE (72 points per inch). */
+export const POINTS_PER_KM = (1_000_000 / DETAIL_SCALE / 25.4) * 72;
+
+/**
+ * The area of a detail map at DETAIL_SCALE, centred on the given positions, or
+ * null when they do not fit with `margin` points to spare on every side (then
+ * the map shows the city instead).
+ */
+export function detailBounds(
+  positions: { lat: number; lng: number }[],
+  width: number,
+  height: number,
+  margin: number,
+): Bounds | null {
+  if (positions.length === 0) return null;
+  const lats = positions.map((p) => p.lat);
+  const lngs = positions.map((p) => p.lng);
+  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const midLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+  const kmLng = kmPerDegLng(midLat);
+  const spanXKm = (Math.max(...lngs) - Math.min(...lngs)) * kmLng;
+  const spanYKm = (Math.max(...lats) - Math.min(...lats)) * KM_PER_DEG_LAT;
+  const usableX = (width - 2 * margin) / POINTS_PER_KM;
+  const usableY = (height - 2 * margin) / POINTS_PER_KM;
+  if (spanXKm > usableX || spanYKm > usableY) return null;
+  const halfLat = height / POINTS_PER_KM / KM_PER_DEG_LAT / 2;
+  const halfLng = width / POINTS_PER_KM / kmLng / 2;
+  return { minLat: midLat - halfLat, maxLat: midLat + halfLat, minLng: midLng - halfLng, maxLng: midLng + halfLng };
+}
+
+/**
+ * How tall the map should be: the short map when the places fit on it at the
+ * detail scale, the tall one when they only fit there, and otherwise the size
+ * for a city map (tall when there are many places, so numbers have room).
+ */
+export function mapHeightFor(
+  positions: { lat: number; lng: number }[],
+  width: number,
+  margin: number,
+  heights: { short: number; tall: number },
+): number {
+  if (detailBounds(positions, width, heights.short, margin)) return heights.short;
+  if (detailBounds(positions, width, heights.tall, margin)) return heights.tall;
+  return positions.length > 25 ? heights.tall : heights.short;
+}
+
+export type DetailPlan<T> = {
+  /** Area of the large map, at DETAIL_SCALE. */
+  bounds: Bounds;
+  /** Places on the large map. */
+  inside: T[];
+  /** Places too far away for it; they go on the small overview map. */
+  outside: T[];
+};
+
+/**
+ * Plans the A4 map: a large map at DETAIL_SCALE plus, when needed, a small
+ * map of the whole city for the places that do not fit on it.
+ *
+ * The large map is centred on the visitor's position when there is one.
+ * Otherwise on the part of the city with the most `preferred` places (what the
+ * person asked for, not the Social Services that every selection includes).
+ * A place counts as inside when it is at least `margin` points from the edge.
+ */
+export function planDetailMap<T extends { lat: number; lng: number }>(
+  places: T[],
+  focus: { lat: number; lng: number } | null,
+  width: number,
+  height: number,
+  margin: number,
+  preferred: (place: T) => boolean = () => true,
+): DetailPlan<T> | null {
+  const frameAround = (lat: number, lng: number): Bounds => {
+    const halfLat = height / POINTS_PER_KM / KM_PER_DEG_LAT / 2;
+    const halfLng = width / POINTS_PER_KM / kmPerDegLng(lat) / 2;
+    return { minLat: lat - halfLat, maxLat: lat + halfLat, minLng: lng - halfLng, maxLng: lng + halfLng };
+  };
+  const inner = (b: Bounds): Bounds => {
+    const dLat = margin / POINTS_PER_KM / KM_PER_DEG_LAT;
+    const dLng = margin / POINTS_PER_KM / kmPerDegLng((b.minLat + b.maxLat) / 2);
+    return { minLat: b.minLat + dLat, maxLat: b.maxLat - dLat, minLng: b.minLng + dLng, maxLng: b.maxLng - dLng };
+  };
+  const contains = (b: Bounds, p: { lat: number; lng: number }) =>
+    p.lat >= b.minLat && p.lat <= b.maxLat && p.lng >= b.minLng && p.lng <= b.maxLng;
+  const split = (bounds: Bounds): DetailPlan<T> => {
+    const area = inner(bounds);
+    return { bounds, inside: places.filter((p) => contains(area, p)), outside: places.filter((p) => !contains(area, p)) };
+  };
+
+  if (focus) return split(frameAround(focus.lat, focus.lng));
+  if (places.length === 0) return null;
+
+  // Try a map centred on each place; keep the one that holds the most of what was asked for.
+  const wanted = places.some(preferred) ? places.filter(preferred) : places;
+  let best: T[] = [];
+  for (const centre of wanted) {
+    const area = inner(frameAround(centre.lat, centre.lng));
+    const held = wanted.filter((p) => contains(area, p));
+    if (held.length > best.length) best = held;
+  }
+  // Centre on the places it holds, so they sit in the middle rather than at an edge.
+  const lat = (Math.min(...best.map((p) => p.lat)) + Math.max(...best.map((p) => p.lat))) / 2;
+  const lng = (Math.min(...best.map((p) => p.lng)) + Math.max(...best.map((p) => p.lng))) / 2;
+  return split(frameAround(lat, lng));
+}

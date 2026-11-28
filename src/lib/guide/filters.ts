@@ -1,4 +1,4 @@
-import { districtSlugs, type DistrictSlug } from "@/data/districts";
+import { districts as allDistricts, districtSlugs, type DistrictSlug } from "@/data/districts";
 import { isNeedSlug, typesForNeeds } from "@/data/needs";
 import { serviceTypeSeeds } from "@/data/service-types";
 import { resourceStatus, type Moment } from "@/lib/guide/open-now";
@@ -104,6 +104,24 @@ export function hasFilters(filters: GuideFilters): boolean {
       filters.open ||
       filters.only?.length,
   );
+}
+
+/** True when anything at all is selected. The same as hasFilters() now that a zone narrows the list again. */
+export const hasSelection = hasFilters;
+
+/**
+ * The point that stands for the selected districts: the centre of one district,
+ * or the mean of the centres of several. Null when none is selected. A plain
+ * mean of coordinates is accurate enough across a city.
+ */
+export function districtCentre(slugs: DistrictSlug[]): { lat: number; lng: number } | null {
+  const centres = allDistricts.filter((district) => slugs.includes(district.slug)).map((district) => district.centroid);
+  if (centres.length === 0) return null;
+  const sum = centres.reduce((total, centre) => ({ lat: total.lat + centre.lat, lng: total.lng + centre.lng }), {
+    lat: 0,
+    lng: 0,
+  });
+  return { lat: sum.lat / centres.length, lng: sum.lng / centres.length };
 }
 
 /** The service types being searched for: those of the chosen needs plus any chosen directly. */

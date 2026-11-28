@@ -89,7 +89,7 @@ Database schema, staff authentication, design tokens, translations, seed data.
 | F1 | An interactive map of Barcelona shows every published, active resource. |
 | F2 | Selecting a marker shows that resource's information without leaving the map. |
 | F3 | The same resources are available as a list. |
-| F4 | Filters by service type, by district, and by both together. Several values can be selected in each. |
+| F4 | Filters by service type; several can be selected. Districts set a position instead of filtering: selecting one or more districts makes the centre of one district, or the mean of several centres, the "you are here" point on the map and the PDF, and every place stays listed. **Deliberate deviation from the brief**, which asks to filter by district: a position says more about where someone is than a district boundary, and it works together with "show where I am" and a point set on the map. |
 | F5 | Resources in the Social Services block stay visible whatever filters are selected. |
 | F6 | Each resource has an information sheet: name, address and map location, contact details, services offered, opening days and hours for each service, access conditions and notes, a Google Maps link, information on services adapted for women, and whether pets are allowed. |
 | F7 | A download button on the guide produces the complete guide or the current filtered selection, without visiting the back office. |
@@ -149,7 +149,9 @@ Activating or deactivating a resource or service is a flag on the live row. It i
 
 Filter state lives in the URL, for example `/es?types=shower,luggage-storage&districts=ciutat-vella,sant-marti&view=list`. That makes any selection shareable as a link and lets the PDF route accept the same parameters.
 
-`getGuide(filters)` returns two lists: `socialServices` (every published resource with a service whose type has `always_visible = true`) and `matches` (the other resources that fit the filters). A resource is never in both. `numberGuide()` gives them one shared numbering, Social Services first, which the list, the map and the PDF all use. The filtering itself is the pure function `filterGuide()` in `src/lib/guide/filters.ts`.
+`getGuide(filters)` returns two lists: `socialServices` (every published resource with a service whose type has `always_visible = true`) and `matches` (the other resources that fit the service types). A resource is never in both. `numberGuide()` gives them one shared numbering, Social Services first, which the list, the map and the PDF all use. The filtering itself is the pure function `filterGuide()` in `src/lib/guide/filters.ts`.
+
+Districts do not filter (see F4). `districtCentre()` in the same file turns the selected districts into one point, and the guide page makes it the "you are here" position (`src/lib/my-location.ts`), which the download sends to the PDF route like any other position. The most recent choice wins: a district selection, "show where I am", or a point set on the map. A district centre is sent with every download, because it reveals nothing beyond the districts already in the address; a device or hand-set point only when the visitor ticks "include my position".
 
 Filters are plain links, not buttons with JavaScript, so they work on weak phones, can be shared and need no client code.
 
@@ -297,7 +299,7 @@ The brief lists these as additional features. The data model leaves room for eac
 
 9. The map shows one numbered marker per published resource. Selecting a marker shows the resource name, its services and a link to the sheet.
 10. The list view shows the same resources as the map.
-11. Selecting "Showers" with "Ciutat Vella" and "Sant Martí" shows only resources with a shower service in those two districts, plus the Social Services block.
+11. Selecting "Showers" with "Ciutat Vella" and "Sant Martí" shows every resource with a shower service, in any district, plus the Social Services block. The "you are here" marker sits midway between the two district centres, and the PDF shows it too.
 12. With any combination of filters, every Social Services resource is still shown.
 13. The sheet shows all nine items listed in F6. Opening hours are shown per service.
 14. The guide works at 375px width with no horizontal scrolling. Every control is reachable by keyboard with a visible focus ring.
@@ -322,7 +324,7 @@ Run this before the demo, on the deployed site, starting from a seeded database.
 4. Open it, set its position on the map, change the closing time to 13:00, and choose "Validate and publish".
 5. Open `/es`. Confirm the resource has a marker on the map and a row in the list.
 6. Open its sheet. Confirm the hours read 9:00 to 13:00 and that "NOTA INTERNA 123" is not on the page or in the page source.
-7. On the guide, select the "Showers" filter and the "Ciutat Vella" district. Confirm the resource is shown, resources without showers are hidden, and the Social Services block is still shown.
+7. On the guide, select the "Showers" filter and the "Ciutat Vella" district. Confirm the resource is shown, resources without showers are hidden, the Social Services block is still shown, and the map shows "Estás aquí" at the centre of Ciutat Vella.
 8. Press the download button. Confirm the PDF contains the resource, a map with numbered markers, the Social Services block and today's date, and does not contain "NOTA INTERNA 123".
 9. In the back office, edit the resource, change the phone number, and save as pending. Confirm the public sheet still shows the old number. Validate the change and confirm the sheet shows the new number.
 10. Deactivate the resource. Confirm it is gone from the guide and from a new PDF.

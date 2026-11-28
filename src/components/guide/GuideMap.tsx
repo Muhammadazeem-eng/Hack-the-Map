@@ -2,11 +2,17 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { LocateFixed } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { Check, Crosshair, LocateFixed, MapPin, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { cn } from "@/lib/cn";
-import { checkMyLocationSupport, requestMyLocation, useMyLocation } from "@/lib/my-location";
+import {
+  checkMyLocationSupport,
+  requestMyLocation,
+  setMyPosition,
+  useMyLocation,
+  type MyPosition,
+} from "@/lib/my-location";
 import { useActive } from "@/lib/use-active";
 
 export type MapPoint = {
@@ -21,8 +27,15 @@ export type MapPoint = {
   services: string[];
 };
 
-/** Labels for the "show where I am" button. Without them, the map has no button. */
-export type LocateLabels = { button: string; marker: string };
+/** Labels for the position controls. Without them, the map has no position controls. */
+export type LocateLabels = {
+  button: string;
+  marker: string;
+  setOnMap: string;
+  usePoint: string;
+  cancel: string;
+  pickHint: string;
+};
 
 type Props = {
   points: MapPoint[];
@@ -54,9 +67,9 @@ function numberIcon(point: MapPoint, selected: boolean): L.DivIcon {
   return L.divIcon({
     className: "",
     html: `<span style="${style}">${point.number}</span>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2 - 1],
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    popupAnchor: [0, -18],
   });
 }
 
@@ -83,27 +96,34 @@ function youAreHereIcon(label: string): L.DivIcon {
   });
 }
 
-/** Draws the visitor's position, if they asked for it, and centres the map there. */
+/** How close to zoom in on a position. A district centre stands for a larger area than a device fix. */
+function zoomFor(position: MyPosition): number {
+  return position.source === "district" ? 14 : 15;
+}
+
+/** Draws the visitor's position, if they have one, and centres the map on a new one. */
 function YouAreHere({ label }: { label: string }) {
   const map = useMap();
-  const location = useMyLocation();
-  const position = location.status === "found" ? location.position : null;
+  const { position } = useMyLocation();
   const icon = useMemo(() => youAreHereIcon(label), [label]);
 
   useEffect(() => {
-    if (!position) return;
+    // A point set by hand is already where the visitor is looking.
+    if (!position || position.source === "manual") return;
     // No animation, for the same reason as in FitToPoints.
-    map.setView([position.lat, position.lng], Math.max(map.getZoom(), 15), { animate: false });
+    map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
   }, [map, position]);
 
   if (!position) return null;
   return (
     <>
-      <Circle
-        center={[position.lat, position.lng]}
-        radius={position.accuracy}
-        pathOptions={{ className: "my-location-accuracy", interactive: false }}
-      />
+      {position.accuracy !== null ? (
+        <Circle
+          center={[position.lat, position.lng]}
+          radius={position.accuracy}
+          pathOptions={{ className: "my-location-accuracy", interactive: false }}
+        />
+      ) : null}
       <Marker
         position={[position.lat, position.lng]}
         icon={icon}
@@ -117,38 +137,119 @@ function YouAreHere({ label }: { label: string }) {
   );
 }
 
-/** Asks for the position only when pressed. Disappears when the browser cannot or may not give it. */
-function LocateButton({ label }: { label: string }) {
+const controlButton = cn(
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 py-2 text-base font-bold shadow-card",
+  "transition-colors duration-150",
+);
+const secondaryControl = cn(
+  controlButton,
+  "border-border bg-card text-foreground hover:border-primary hover:bg-primary-soft",
+);
+const primaryControl = cn(controlButton, "border-primary bg-primary text-on-primary hover:bg-primary-hover");
+
+/**
+ * The position controls over the map's top-right corner.
+ *
+ * "Show where I am" asks the device, only when pressed, and disappears when
+ * the device cannot or may not answer. "Set on the map" shows a cross in the
+ * middle of the map: the visitor moves the map (by dragging, or with the arrow
+ * keys once the map has focus) and confirms. That works without GPS, for a
+ * place other than where they are, and by keyboard.
+ */
+function LocationControls({ labels, map }: { labels: LocateLabels; map: L.Map | null }) {
   const location = useMyLocation();
+  const [picking, setPicking] = useState(false);
+  const setOnMapButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
   useEffect(() => checkMyLocationSupport(), []);
 
-  if (location.status === "unavailable") return null;
-  const busy = location.status === "locating";
+  // After choosing or cancelling, put focus back where the visitor started, not on the page body.
+  useEffect(() => {
+    if (picking || !returnFocus.current) return;
+    returnFocus.current = false;
+    setOnMapButton.current?.focus();
+  }, [picking]);
+
+  function startPicking() {
+    if (!map) return;
+    const { position } = location;
+    if (position) map.setView([position.lat, position.lng], Math.max(map.getZoom(), 15), { animate: false });
+    setPicking(true);
+    // The map takes the arrow keys while it has focus.
+    map.getContainer().focus();
+  }
+
+  function finishPicking(save: boolean) {
+    if (save && map) {
+      const centre = map.getCenter();
+      setMyPosition(centre.lat, centre.lng);
+    }
+    returnFocus.current = true;
+    setPicking(false);
+  }
+
+  const busy = location.device === "locating";
   return (
-    <button
-      type="button"
-      onClick={requestMyLocation}
-      aria-busy={busy}
-      className={cn(
-        "absolute bottom-6 right-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-md border-2 border-ink bg-card px-4 py-2",
-        "text-base font-bold text-foreground shadow-card transition-colors duration-150 hover:bg-surface",
-        busy && "cursor-wait",
-      )}
-    >
-      <LocateFixed aria-hidden="true" className={cn("size-5 shrink-0", busy && "motion-safe:animate-pulse")} />
-      {label}
-    </button>
+    <>
+      {picking ? (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1000] flex items-center justify-center">
+          <Crosshair className="size-12 text-primary drop-shadow-[0_0_2px_white]" strokeWidth={2.5} />
+        </span>
+      ) : null}
+      <div className="absolute right-3 top-3 z-[1000] flex max-w-[calc(100%-4.5rem)] flex-col items-end gap-2">
+        {picking ? (
+          <>
+            <p role="status" className="rounded-xl border-2 border-border bg-card px-3 py-2 text-base shadow-card">
+              {labels.pickHint}
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => finishPicking(true)} className={primaryControl}>
+                <Check aria-hidden="true" className="size-5 shrink-0" />
+                {labels.usePoint}
+              </button>
+              <button type="button" onClick={() => finishPicking(false)} className={secondaryControl}>
+                <X aria-hidden="true" className="size-5 shrink-0" />
+                {labels.cancel}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {location.device !== "unavailable" ? (
+              <button
+                type="button"
+                onClick={requestMyLocation}
+                aria-busy={busy}
+                className={cn(secondaryControl, busy && "cursor-wait")}
+              >
+                <LocateFixed aria-hidden="true" className={cn("size-5 shrink-0", busy && "motion-safe:animate-pulse")} />
+                {labels.button}
+              </button>
+            ) : null}
+            <button ref={setOnMapButton} type="button" onClick={startPicking} className={secondaryControl}>
+              <MapPin aria-hidden="true" className="size-5 shrink-0" />
+              {labels.setOnMap}
+            </button>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 
 function FitToPoints({ points, selectedId }: { points: MapPoint[]; selectedId?: string }) {
   const map = useMap();
+  const { position } = useMyLocation();
   const key = `${selectedId ?? ""}:${points.map((point) => point.id).join(",")}`;
 
   useEffect(() => {
     const selected = points.find((point) => point.id === selectedId);
     if (selected) {
+      // An open resource sheet wins: the map shows the place being read about.
       map.setView([selected.lat, selected.lng], 15, { animate: false });
+    } else if (position) {
+      // With a position, the map stays around it when the places change.
+      map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoomFor(position)), { animate: false });
     } else if (points.length === 0) {
       map.setView(BARCELONA, 12, { animate: false });
     } else if (points.length === 1) {
@@ -189,13 +290,20 @@ export default function GuideMap({ points, label, detailsLabel, locate, selected
     [points, selectedId],
   );
   const active = useActive();
+  const [map, setMap] = useState<L.Map | null>(null);
 
   return (
     <div role="region" aria-label={label} className={cn("relative", className)}>
       {!active ? (
         <div className="h-full w-full bg-surface-strong" />
       ) : (
-      <MapContainer center={BARCELONA} zoom={12} scrollWheelZoom={false} className="h-full w-full">
+      <MapContainer
+        ref={setMap}
+        center={BARCELONA}
+        zoom={12}
+        scrollWheelZoom={false}
+        className="h-full w-full"
+      >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -231,7 +339,7 @@ export default function GuideMap({ points, label, detailsLabel, locate, selected
         ))}
       </MapContainer>
       )}
-      {active && locate ? <LocateButton label={locate.button} /> : null}
+      {active && locate ? <LocationControls labels={locate} map={map} /> : null}
     </div>
   );
 }

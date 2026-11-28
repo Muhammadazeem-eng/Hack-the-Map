@@ -81,7 +81,14 @@ export function GuideShell({ locale, dictionary, filters, items, printCount, sel
             selectedId={selectedId}
             label={guide.mapHeading}
             detailsLabel={guide.seeDetails}
-            locate={{ button: guide.showMyLocation, marker: guide.youAreHere }}
+            locate={{
+              button: guide.showMyLocation,
+              marker: guide.youAreHere,
+              setOnMap: guide.setOnMap,
+              usePoint: guide.usePoint,
+              cancel: guide.cancelSetOnMap,
+              pickHint: guide.setOnMapHint,
+            }}
             className={cn("lg:sticky lg:top-0 lg:h-dvh", view ? "h-[70dvh]" : "h-80")}
           />
         </div>

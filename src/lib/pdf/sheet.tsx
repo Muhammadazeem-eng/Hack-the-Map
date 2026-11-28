@@ -23,6 +23,7 @@ import {
   SHEET_WIDTH,
 } from "@/lib/pdf/sheet-layout";
 import { createTileView, fetchTileImages, tilesRequested } from "@/lib/pdf/tiles";
+import type { PrintPosition } from "@/lib/validation/print-position";
 
 type Options = {
   locale: Locale;
@@ -30,6 +31,8 @@ type Options = {
   items: NumberedResource[];
   generatedAt: Date;
   guideUrl: string;
+  /** "You are here", when the visitor chose to include it. Never stored. */
+  position?: PrintPosition | null;
 };
 
 export type Sheet = {
@@ -50,7 +53,7 @@ export type Sheet = {
  * as a document whose pages are exactly one column wide, and those pages are
  * then placed side by side on the sheet.
  */
-export async function buildSheet({ locale, dictionary, items, generatedAt, guideUrl }: Options): Promise<Sheet> {
+export async function buildSheet({ locale, dictionary, items, generatedAt, guideUrl, position }: Options): Promise<Sheet> {
   // Try text sizes from largest to smallest until the list fits its columns.
   let columns: PDFDocument | null = null;
   let fontSize = SHEET_FONT_SIZES[0];
@@ -118,7 +121,9 @@ export async function buildSheet({ locale, dictionary, items, generatedAt, guide
         hasStreetMap={Boolean(streetMap)}
       />,
     ),
-    renderToBuffer(<MapSheetDocument items={items} streetMap={streetMap} inset={inset} />),
+    renderToBuffer(
+      <MapSheetDocument items={items} streetMap={streetMap} inset={inset} position={position} youAreHere={dictionary.pdf.youAreHere} />,
+    ),
   ]);
 
   const sheet = await PDFDocument.create();

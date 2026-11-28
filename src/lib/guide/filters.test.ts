@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PublicResource } from "./public-resource";
-import { filterGuide, filtersToQuery, hasFilters, numberGuide, parseFilters, parseView, printFilters, toggleDistrict, toggleNeed, toggleType, wantedTypes } from "./filters";
+import { districtCentre, filterGuide, filtersToQuery, hasFilters, numberGuide, parseFilters, parseView, printFilters, toggleDistrict, toggleNeed, toggleType, wantedTypes } from "./filters";
 
 function resource(name: string, district: PublicResource["district"], types: string[]): PublicResource {
   return {
@@ -233,5 +233,19 @@ describe("printFilters", () => {
     expect(printFilters({ types: ["shower", "food"], districts: ["sant-marti", "gracia"], needs: ["salud", "comer"], open: true, women: true })).toEqual({
       needs: ["comer", "salud"], types: ["food", "shower"], districts: ["gracia", "sant-marti"], women: true, pets: false, open: false, only: [],
     });
+  });
+});
+
+describe("districtCentre", () => {
+  it("is null when no district is selected", () => {
+    expect(districtCentre([])).toBeNull();
+  });
+  it("is the district's own centre for one district", () => {
+    expect(districtCentre(["ciutat-vella"])).toEqual({ lat: 41.3803, lng: 2.1774 });
+  });
+  it("is the mean of the centres for several districts", () => {
+    const centre = districtCentre(["ciutat-vella", "eixample"]);
+    expect(centre?.lat).toBeCloseTo((41.3803 + 41.3915) / 2, 6);
+    expect(centre?.lng).toBeCloseTo((2.1774 + 2.1649) / 2, 6);
   });
 });
