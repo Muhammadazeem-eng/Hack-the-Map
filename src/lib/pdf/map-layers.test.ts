@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { basemap, decodeLine, encodeLine } from "@/lib/pdf/basemap";
+import { barcelonaBounds } from "@/data/districts";
+import {
+  distanceM,
+  labelSpots,
+  layerPath,
+  Occupancy,
+  roadClassesFor,
+  roadLabel,
+  scaleBar,
+  signedArea,
+  spanKm,
+  visibleBounds,
+} from "./map-layers";
+import { createProjection } from "./project";
+
+const frame = { width: 520, height: 300 };
+
+describe("basemap data", () => {
+  it("stores lines losslessly at 1/100000 degree", () => {
+    const line: [number, number][] = [[2.17012, 41.38754], [2.17101, 41.38699], [2.16998, 41.388]];
+    expect(decodeLine(encodeLine(line))).toEqual(line);
+  });
+
+  it("has the layers the map needs, and the credit it must print", () => {
+    expect(basemap.source).toContain("OpenStreetMap");
+    expect(basemap.towns.map((t) => t.name)).toEqual(expect.arrayContaining(["Barcelona", "l'Hospitalet de Llobregat", "Badalona"]));
+    expect(basemap.roads.length).toBeGreaterThan(1000);
+    expect(basemap.metro.lines.map((l) => l.ref)).toEqual(expect.arrayContaining(["L1", "L2", "L3", "L4", "L5"]));
+  });
+
+  it("knows which lines stop at a station", () => {
+    const paralel = basemap.metro.stations.find((s) => s.name === "Paral·lel");
+    expect(paralel?.lines).toEqual(expect.arrayContaining(["L2", "L3"]));
+  });
+
+  it("reaches far enough around the city for a wide map", () => {
+    const [west, south, east, north] = basemap.extent;
+    expect(west).toBeLessThan(barcelonaBounds.minLng - 0.1);
+    expect(east).toBeGreaterThan(barcelonaBounds.maxLng + 0.1);
+    expect(south).toBeLessThan(barcelonaBounds.minLat);
+    expect(north).toBeGreaterThan(barcelonaBounds.maxLat);
+  });
+});
+
+describe("visibleBounds", () => {
+  it("covers more than the requested area when the frame is wider than the area", () => {
+    const projection = createProjection(barcelonaBounds, frame.width, frame.height, 10);
+    const view = visibleBounds(projection, barcelonaBounds);
+    expect(view.minLng).toBeLessThan(barcelonaBounds.minLng);
+    expect(view.maxLng).toBeGreaterThan(barcelonaBounds.maxLng);
+    expect(view.minLat).toBeLessThanOrEqual(barcelonaBounds.minLat + 1e-9);
+    // The corners of the view land on the corners of the frame.
+    const corner = projection.project(view.maxLat, view.minLng);
+    expect(corner.x).toBeCloseTo(0, 3);
+    expect(corner.y).toBeCloseTo(0, 3);
+  });
+});
+
+describe("level of detail", () => {
+  it("draws small streets only when zoomed in", () => {
+    expect(roadClassesFor(5)).toContain("minor");
+    expect(roadClassesFor(12)).not.toContain("minor");
+    expect(roadClassesFor(30)).toEqual(["major", "primary", "secondary"]);
+  });
+
+  it("measures the area in kilometres", () => {
+    const { width, height } = spanKm(barcelonaBounds);
+    expect(width).toBeGreaterThan(14);
+    expect(width).toBeLessThan(18);
+    expect(height).toBeGreaterThan(19);
+    expect(height).toBeLessThan(21);
+  });
+
+  it("turns all rings the same way, so a ring inside another does not cut a hole", () => {
+    const projection = createProjection(barcelonaBounds, frame.width, frame.height);
+    const outer: [number, number][] = [[2.1, 41.35], [2.2, 41.35], [2.2, 41.45], [2.1, 41.45]];
+    const inner: [number, number][] = [[2.12, 41.37], [2.12, 41.4], [2.15, 41.4], [2.15, 41.37]];
+    expect(Math.sign(signedArea(outer))).not.toBe(Math.sign(signedArea(inner)));
+    const path = layerPath([outer, inner], projection, barcelonaBounds, true);
+    const rings = path.split("M").filter(Boolean).map((part) =>
+      part.replace(/ Z/, "").split(/ L/).map((xy) => xy.trim().split(" ").map(Number)),
+    );
+    const turn = (ring: number[][]) =>
+      ring.reduce((sum, [x, y], i) => {
+        const [nx, ny] = ring[(i + 1) % ring.length];
+        return sum + (nx - x) * (ny + y);
+      }, 0);
+    expect(Math.sign(turn(rings[0]))).toBe(Math.sign(turn(rings[1])));
+  });
+
+  it("leaves out lines that are not in view", () => {
+    const projection = createProjection(barcelonaBounds, frame.width, frame.height);
+    const inside: [number, number][] = [[2.17, 41.39], [2.18, 41.4]];
+    const outside: [number, number][] = [[3.0, 42.0], [3.1, 42.1]];
+    const path = layerPath([inside, outside], projection, barcelonaBounds, false);
+    expect(path.match(/M/g)).toHaveLength(1);
+  });
+});
+
+describe("names", () => {
+  it("does not let two names overlap or leave the frame", () => {
+    const room = new Occupancy(frame);
+    expect(room.claim({ x: 10, y: 10, width: 50, height: 8 })).toBe(true);
+    expect(room.claim({ x: 40, y: 12, width: 50, height: 8 })).toBe(false);
+    expect(room.claim({ x: 500, y: 10, width: 50, height: 8 })).toBe(false);
+    expect(room.claim({ x: 70, y: 10, width: 50, height: 8 })).toBe(true);
+  });
+
+  it("writes a street name along the street and never upside down", () => {
+    const line = [{ x: 300, y: 100 }, { x: 100, y: 200 }];
+    const label = roadLabel("Avinguda Diagonal", [line], 5.5, frame);
+    expect(label).not.toBeNull();
+    expect(Math.abs(label?.angle ?? 99)).toBeLessThanOrEqual(90);
+    expect(label?.at).toEqual({ x: 200, y: 150 });
+  });
+
+  it("does not name a street that is too short for its name", () => {
+    expect(roadLabel("Avinguda Diagonal", [[{ x: 10, y: 10 }, { x: 20, y: 10 }]], 5.5, frame)).toBeNull();
+  });
+
+  it("finds room for an area name inside the visible part of the area", () => {
+    const square = [{ x: -100, y: 50 }, { x: 200, y: 50 }, { x: 200, y: 250 }, { x: -100, y: 250 }];
+    const [best] = labelSpots([square], frame);
+    expect(best.point.x).toBeGreaterThan(0);
+    expect(best.point.x).toBeLessThan(200);
+    expect(best.point.y).toBeGreaterThan(50);
+    expect(best.point.y).toBeLessThan(250);
+  });
+});
+
+describe("scale bar", () => {
+  it("is a round distance of about a fifth of the map", () => {
+    expect(scaleBar(10, 500)).toEqual({ km: 2, points: 100, label: "2 km" });
+    expect(scaleBar(2.4, 480).label).toBe("500 m");
+  });
+
+  it("measures distances in metres", () => {
+    // Plaça de Catalunya to Arc de Triomf is a little under 1.4 km.
+    expect(distanceM([2.17, 41.387], [2.1807, 41.391])).toBeGreaterThan(900);
+    expect(distanceM([2.17, 41.387], [2.1807, 41.391])).toBeLessThan(1400);
+  });
+});

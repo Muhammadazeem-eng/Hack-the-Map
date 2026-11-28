@@ -15,7 +15,7 @@ Wrong information can send a person across the city for nothing. The rule that s
 Arrels is an NGO without developers. Every technical choice is judged by what it costs them to keep the guide running.
 
 - **Low maintenance.** Few dependencies, each widely used and stable, so updates are rare and safe. Prefer what Next.js, Postgres and the browser already provide over a new package. Staff do all routine work in the back office; no routine task needs a developer.
-- **No running costs.** Free tiers and open data only. No service that needs an API key, a billing account or usage-based pricing, such as the Google Maps API, Mapbox or a paid geocoder. Plain links to Google Maps on a resource sheet are fine, because they cost nothing. Maps use OpenStreetMap; the PDF map is drawn from our own district outlines.
+- **No running costs.** Free tiers and open data only. No service that needs an API key, a billing account or usage-based pricing, such as the Google Maps API, Mapbox or a paid geocoder. Plain links to Google Maps on a resource sheet are fine, because they cost nothing. Maps use OpenStreetMap; the PDF map is drawn from OpenStreetMap data and the district outlines stored in the repository, so making a PDF calls no outside service.
 - **Known limit.** The on-screen map loads tiles from `tile.openstreetmap.org`. It is free, but under a fair-use policy: attribution is required (it is shown), there is no service guarantee, and heavy traffic can be blocked. A guide of this size stays well within it. If it ever becomes a problem, switch to another free OpenStreetMap-based tile provider; the tile URL is the only change.
 
 ### Background
@@ -155,7 +155,7 @@ Filters are plain links, not buttons with JavaScript, so they work on weak phone
 
 ### Print map
 
-The PDF needs a map that is legible in black and white and does not depend on a map tile service. It is drawn as vector outlines of Barcelona's ten districts with numbered markers. The numbers match the numbered resource entries that follow.
+The PDF needs a map that is legible in black and white and does not depend on a map tile service. It is drawn as vectors from data stored in the repository: sea, parks, streets (more detail when zoomed in), metro lines and stations, neighbouring towns, and Barcelona's ten districts, with numbered markers on top. The numbers match the numbered resource entries that follow. Metro stations near the places are named with their lines, so nothing depends on colour. The background comes from OpenStreetMap through `scripts/build-print-basemap.ts` (run again to refresh it); the map prints the required credits for OpenStreetMap (ODbL) and the city's district boundaries (CC BY 4.0).
 
 Details of the PDF as built:
 
