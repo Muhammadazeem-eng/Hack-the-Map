@@ -1,0 +1,71 @@
+{
+  "site": {
+    "title": "Guia de carrer de Barcelona",
+    "organisation": "Arrels Fundació",
+    "tagline": "Recursos d'accés directe per a persones que viuen al carrer",
+    "slogan": "#ningúdormintalcarrer",
+    "skipToContent": "Vés al contingut",
+    "language": "Idioma",
+    "directAccess": "Pots anar directament a aquests recursos. No cal que un treballador o treballadora social et derivi.",
+    "footerNote": "Informació validada per Arrels Fundació."
+  },
+  "guide": {
+    "heading": "Què necessites?",
+    "comingSoon": "La guia s'està preparant.",
+    "filtersServices": "Tipus de servei",
+    "filtersDistricts": "Districte",
+    "clearFilters": "Treure filtres",
+    "viewList": "Llista",
+    "viewMap": "Mapa",
+    "results": "{count} recursos",
+    "noResults": "No hi ha recursos amb aquests filtres.",
+    "socialServices": "Serveis socials",
+    "socialServicesNote": "Aquests serveis es mostren sempre.",
+    "download": "Descarregar per imprimir",
+    "seeDetails": "Veure fitxa",
+    "chooseService": "Tria el que necessites",
+    "noReferral": "Sense derivació",
+    "free": "Accés directe",
+    "districtsCount": "10 districtes de Barcelona",
+    "validated": "Informació validada"
+  },
+  "resource": {
+    "address": "Adreça",
+    "howToGetThere": "Com arribar-hi",
+    "phone": "Telèfon",
+    "email": "Correu electrònic",
+    "website": "Pàgina web",
+    "openInMaps": "Obrir a Google Maps",
+    "services": "Serveis",
+    "hours": "Dies i horaris",
+    "closed": "Tancat",
+    "accessConditions": "Condicions d'accés",
+    "appointmentRequired": "Cal demanar cita",
+    "noAppointment": "No cal cita",
+    "women": "Dones",
+    "womenExclusive": "Espai només per a dones",
+    "womenSeparate": "Servei separat per a dones",
+    "pets": "Animals",
+    "petsAllowed": "Pots entrar amb el teu animal",
+    "petsAtDoor": "El teu animal es pot quedar a l'entrada",
+    "petsNotAllowed": "No s'hi pot entrar amb animals",
+    "notes": "Notes",
+    "lastReviewed": "Informació revisada el {date}",
+    "notFound": "No hem trobat aquest recurs.",
+    "backToGuide": "Tornar a la guia"
+  },
+  "weekdays": {
+    "1": "Dilluns",
+    "2": "Dimarts",
+    "3": "Dimecres",
+    "4": "Dijous",
+    "5": "Divendres",
+    "6": "Dissabte",
+    "7": "Diumenge"
+  },
+  "common": {
+    "yes": "Sí",
+    "no": "No",
+    "to": "a"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "site": {
+    "title": "Barcelona street guide",
+    "organisation": "Arrels Fundació",
+    "tagline": "Direct-access resources for people living on the street",
+    "slogan": "#nadiedurmiendoenlacalle",
+    "skipToContent": "Skip to content",
+    "language": "Language",
+    "directAccess": "You can go straight to these places. You do not need a social worker to refer you.",
+    "footerNote": "Information checked by Arrels Fundació."
+  },
+  "guide": {
+    "heading": "What do you need?",
+    "comingSoon": "The guide is being prepared.",
+    "filtersServices": "Type of service",
+    "filtersDistricts": "District",
+    "clearFilters": "Clear filters",
+    "viewList": "List",
+    "viewMap": "Map",
+    "results": "{count} places",
+    "noResults": "No places match these filters.",
+    "socialServices": "Social services",
+    "socialServicesNote": "These services are always shown.",
+    "download": "Download to print",
+    "seeDetails": "See details",
+    "chooseService": "Choose what you need",
+    "noReferral": "No referral needed",
+    "free": "Walk in directly",
+    "districtsCount": "10 districts of Barcelona",
+    "validated": "Checked information"
+  },
+  "resource": {
+    "address": "Address",
+    "howToGetThere": "How to get there",
+    "phone": "Phone",
+    "email": "Email",
+    "website": "Website",
+    "openInMaps": "Open in Google Maps",
+    "services": "Services",
+    "hours": "Days and hours",
+    "closed": "Closed",
+    "accessConditions": "Conditions",
+    "appointmentRequired": "You need to book",
+    "noAppointment": "No booking needed",
+    "women": "Women",
+    "womenExclusive": "Women-only space",
+    "womenSeparate": "Separate service for women",
+    "pets": "Pets",
+    "petsAllowed": "You can go in with your pet",
+    "petsAtDoor": "Your pet can wait at the entrance",
+    "petsNotAllowed": "Pets are not allowed",
+    "notes": "Notes",
+    "lastReviewed": "Information checked on {date}",
+    "notFound": "We could not find this place.",
+    "backToGuide": "Back to the guide"
+  },
+  "weekdays": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "to": "to"
+  }
+}

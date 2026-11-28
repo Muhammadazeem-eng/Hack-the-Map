@@ -13,7 +13,7 @@ Built from the UI/UX Pro Max recommendation for an accessibility-critical public
 
 ## Style
 
-Minimal, flat, high contrast, grid based. No gradients, no glass effects, no shadows beyond a 1px border. Generous spacing. One accent colour.
+Minimal, warm and high contrast, grid based. White cards on warm paper with a soft shadow and rounded corners. No glass effects and no decorative gradients outside the introduction band. Generous spacing. One accent colour.
 
 ## Colour tokens
 
@@ -21,19 +21,25 @@ Define these in `@theme` in `src/app/globals.css` and use the token names in com
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--color-primary` | `#8A2003` | Arrels maroon. Primary buttons, headings, links, selected chips. |
+| `--color-primary` | `#8A2003` | Arrels maroon. Primary buttons, links, selected states, icons. |
+| `--color-primary-hover` | `#6B1802` | Hover state of maroon buttons. |
+| `--color-primary-soft` | `#F6E4DD` | Tint behind icons and on hover of secondary buttons. |
 | `--color-on-primary` | `#FFFFFF` | Text on maroon. Contrast is about 9:1. |
-| `--color-background` | `#FFFFFF` | Page background. |
-| `--color-foreground` | `#1A1A1A` | Body text. |
-| `--color-surface` | `#F5EDE1` | Cardboard tint for the header band, the Social Services block and cards that need emphasis. |
-| `--color-cardboard` | `#C8A67A` | Cardboard tone for decorative rules and borders only. Never behind text. |
-| `--color-muted-foreground` | `#4A4A4A` | Secondary text. Contrast on white is about 8.9:1. |
-| `--color-border` | `#6B6B6B` | Input and card borders. |
+| `--color-background` | `#FBF8F3` | Warm paper page background. |
+| `--color-card` | `#FFFFFF` | Cards, inputs and the header. |
+| `--color-surface` | `#F3E7D6` | Cardboard tint for the introduction band, notices and the Social Services block. |
+| `--color-surface-strong` | `#E6D2B5` | Deeper cardboard for decoration, and for accent text on the dark footer. |
+| `--color-cardboard` | `#C8A67A` | Decorative rules and borders only. Never behind text. |
+| `--color-foreground` | `#231815` | Warm ink for body text. |
+| `--color-muted-foreground` | `#5C4A42` | Secondary text. |
+| `--color-ink` / `--color-on-ink` | `#2A1612` / `#FFFFFF` | Footer background and its text. |
+| `--color-border` | `#8C7B6E` | Input borders, which need 3:1 against the card. |
+| `--color-border-soft` | `#E2D5C3` | Card outlines and dividers, where the border is not the only cue. |
 | `--color-danger` | `#B00020` | Errors and destructive actions, always with an icon and text. |
 | `--color-success` | `#1B5E20` | Confirmations, always with an icon and text. |
-| `--color-ring` | `#1A1A1A` | Focus ring. |
+| `--color-ring` | `#231815` | Focus ring. |
 
-The brief describes a cardboard texture. Use the flat cardboard tint in the MVP. A texture image may be added later behind decorative areas only, never behind text.
+The brief describes a cardboard texture. The introduction band (`.hero-band` in `globals.css`) suggests it with a faint corrugated stripe drawn in CSS. Keep any texture this light, and keep body text on it dark ink.
 
 Check any new colour pair with a contrast tool before using it. Text needs 4.5:1; large text and interface borders need 3:1.
 

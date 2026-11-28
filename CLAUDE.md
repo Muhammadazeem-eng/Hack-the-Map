@@ -8,9 +8,9 @@ One app with three connected parts: a staff back office, a public guide with a m
 npm run dev        # development server
 npm run lint       # ESLint
 npm run build      # production build; run before saying work is done
-npm run test       # Vitest            (exists after PLAN task 1)
-npm run db:push    # apply schema      (exists after PLAN task 1)
-npm run db:seed    # load demo data    (exists after PLAN task 1)
+npm run test       # Vitest
+npm run db:push    # apply schema
+npm run db:seed    # load demo data
 ```
 
 ## Rules that must never be broken

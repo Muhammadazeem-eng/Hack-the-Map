@@ -4,9 +4,10 @@ import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import neonConfig from "../../neon";
+import * as schema from "./schema";
 
 // The app uses the pooled connection string. Migrations and other session-level
-// work must use DATABASE_URL_UNPOOLED instead (see drizzle.config.ts in PLAN task 2).
+// work must use DATABASE_URL_UNPOOLED instead (see drizzle.config.ts).
 const { postgres } = parseEnv(neonConfig, ["DATABASE_URL"]);
 
 // Reuse one pool across hot reloads in development so connections are not leaked.
@@ -23,4 +24,4 @@ if (process.env.NODE_ENV !== "production") {
 // It does nothing elsewhere.
 attachDatabasePool(pool);
 
-export const db = drizzle({ client: pool });
+export const db = drizzle({ client: pool, schema });

@@ -1,0 +1,28 @@
+{
+  "title": "Gestión de la guía",
+  "signIn": {
+    "heading": "Entrar",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "error": "El correo o la contraseña no son correctos.",
+    "missing": "Escribe tu correo y tu contraseña."
+  },
+  "nav": {
+    "queue": "Pendientes de revisar",
+    "resources": "Recursos",
+    "publicGuide": "Ver la guía pública",
+    "signOut": "Salir"
+  },
+  "dashboard": {
+    "greeting": "Hola, {name}",
+    "empty": "No hay nada pendiente de revisar."
+  },
+  "status": {
+    "draft": "Borrador",
+    "pending": "Pendiente de revisar",
+    "published": "Publicado",
+    "rejected": "Rechazado",
+    "inactive": "Desactivado"
+  }
+}

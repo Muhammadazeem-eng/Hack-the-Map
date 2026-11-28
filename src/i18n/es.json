@@ -1,0 +1,71 @@
+{
+  "site": {
+    "title": "Guía de calle de Barcelona",
+    "organisation": "Arrels Fundació",
+    "tagline": "Recursos de acceso directo para personas que viven en la calle",
+    "slogan": "#nadiedurmiendoenlacalle",
+    "skipToContent": "Ir al contenido",
+    "language": "Idioma",
+    "directAccess": "Puedes ir directamente a estos recursos. No necesitas que un trabajador o trabajadora social te derive.",
+    "footerNote": "Información validada por Arrels Fundació."
+  },
+  "guide": {
+    "heading": "¿Qué necesitas?",
+    "comingSoon": "La guía se está preparando.",
+    "filtersServices": "Tipo de servicio",
+    "filtersDistricts": "Distrito",
+    "clearFilters": "Quitar filtros",
+    "viewList": "Lista",
+    "viewMap": "Mapa",
+    "results": "{count} recursos",
+    "noResults": "No hay recursos con estos filtros.",
+    "socialServices": "Servicios sociales",
+    "socialServicesNote": "Estos servicios se muestran siempre.",
+    "download": "Descargar para imprimir",
+    "seeDetails": "Ver ficha",
+    "chooseService": "Elige lo que necesitas",
+    "noReferral": "Sin derivación",
+    "free": "Acceso directo",
+    "districtsCount": "10 distritos de Barcelona",
+    "validated": "Información validada"
+  },
+  "resource": {
+    "address": "Dirección",
+    "howToGetThere": "Cómo llegar",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "website": "Página web",
+    "openInMaps": "Abrir en Google Maps",
+    "services": "Servicios",
+    "hours": "Días y horarios",
+    "closed": "Cerrado",
+    "accessConditions": "Condiciones de acceso",
+    "appointmentRequired": "Hay que pedir cita",
+    "noAppointment": "No hace falta cita",
+    "women": "Mujeres",
+    "womenExclusive": "Espacio solo para mujeres",
+    "womenSeparate": "Servicio separado para mujeres",
+    "pets": "Animales",
+    "petsAllowed": "Puedes entrar con tu animal",
+    "petsAtDoor": "Tu animal puede quedarse en la entrada",
+    "petsNotAllowed": "No se puede entrar con animales",
+    "notes": "Notas",
+    "lastReviewed": "Información revisada el {date}",
+    "notFound": "No hemos encontrado este recurso.",
+    "backToGuide": "Volver a la guía"
+  },
+  "weekdays": {
+    "1": "Lunes",
+    "2": "Martes",
+    "3": "Miércoles",
+    "4": "Jueves",
+    "5": "Viernes",
+    "6": "Sábado",
+    "7": "Domingo"
+  },
+  "common": {
+    "yes": "Sí",
+    "no": "No",
+    "to": "a"
+  }
+}

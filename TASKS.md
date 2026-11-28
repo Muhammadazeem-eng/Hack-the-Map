@@ -4,13 +4,13 @@ Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in 
 
 ## Phase 0: Foundation
 
-- [ ] 1. Install dependencies and scripts
-- [ ] 2. Database schema pushed to Neon
-- [ ] 3. Shared types, districts and validation schema, with tests
-- [ ] 4. Translations for es, ca, en, with tests
-- [ ] 5. Design tokens, layouts, header, footer, language switcher
-- [ ] 6. Staff sign-in and protected back office layout
-- [ ] 7. Seed script: service types, staff account, resource data prepared
+- [x] 1. Install dependencies and scripts
+- [x] 2. Database schema pushed to Neon
+- [x] 3. Shared types, districts and validation schema, with tests
+- [x] 4. Translations for es, ca, en, with tests
+- [x] 5. Design tokens, layouts, header, footer, language switcher
+- [x] 6. Staff sign-in and protected back office layout
+- [x] 7. Seed script: service types, staff account, resource data prepared
 
 ## Phase 1: Back office
 
@@ -44,7 +44,7 @@ Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in 
 
 ## Acceptance criteria (PRD section 8)
 
-- [ ] 1. Back office requires sign-in
+- [x] 1. Back office requires sign-in
 - [ ] 2. Resource with two services saved as draft
 - [ ] 3. Drafts and pending entries are not public
 - [ ] 4. Validated entry appears without a redeploy
