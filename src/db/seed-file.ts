@@ -74,6 +74,15 @@ export type SeedSources = {
 const _compatible = (resource: SeedResource): ResourceInputRaw => resource;
 void _compatible;
 
+export const DEFAULT_SEED_FILE = "seed-data/arrels-seed-resources.json";
+
+/** Service type slugs used by the resources that are not in `knownSlugs`, sorted, without repeats. */
+export function unknownServiceTypes(resources: ResourceInputRaw[], knownSlugs: Iterable<string>): string[] {
+  const known = new Set(knownSlugs);
+  const unknown = new Set(resources.flatMap((r) => r.services.map((s) => s.type)).filter((type) => !known.has(type)));
+  return [...unknown].sort();
+}
+
 /** Validates a parsed seed file. Throws with the resource name and the first problem found. */
 export function parseSeedFile(json: unknown): SeedFile {
   const file = json as Partial<SeedFile>;

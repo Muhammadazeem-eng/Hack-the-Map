@@ -10,7 +10,7 @@ npm run lint       # ESLint
 npm run build      # production build; run before saying work is done
 npm run test       # Vitest
 npm run db:push    # apply schema
-npm run db:seed    # load demo data
+npm run db:seed    # load demo data: seed-data/arrels-seed-resources.json if present, else src/db/seed-data.ts
 npm run db:import-excel -- "file.xlsx"   # Jotform export into the review queue, as pending
 ```
 
