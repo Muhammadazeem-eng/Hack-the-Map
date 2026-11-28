@@ -83,6 +83,16 @@ export function unknownServiceTypes(resources: ResourceInputRaw[], knownSlugs: I
   return [...unknown].sort();
 }
 
+/**
+ * Names from the built-in demo data that the seed file does not contain. Each
+ * of these was checked by hand to be listed in the file under another name at
+ * the same address, so a database seeded with both would show the place twice.
+ */
+export function replacedBuiltInNames(builtIn: ResourceInputRaw[], fromFile: ResourceInputRaw[]): string[] {
+  const fileNames = new Set(fromFile.map((resource) => resource.name));
+  return builtIn.map((resource) => resource.name).filter((name) => !fileNames.has(name));
+}
+
 /** Validates a parsed seed file. Throws with the resource name and the first problem found. */
 export function parseSeedFile(json: unknown): SeedFile {
   const file = json as Partial<SeedFile>;

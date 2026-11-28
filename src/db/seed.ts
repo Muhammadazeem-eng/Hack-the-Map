@@ -4,12 +4,12 @@ import path from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { serviceTypeSeeds } from "@/data/service-types";
 import { hashPassword } from "@/lib/password";
-import { publishRevision, saveRevision } from "@/lib/revisions";
+import { publishRevision, saveRevision, setResourceActive } from "@/lib/revisions";
 import { db, pool } from "./index";
 import { resources, serviceTypes, staffUsers } from "./schema";
 import type { ResourceInputRaw } from "@/lib/validation/resource";
 import { seedResources } from "./seed-data";
-import { DEFAULT_SEED_FILE, parseSeedFile, unknownServiceTypes } from "./seed-file";
+import { DEFAULT_SEED_FILE, parseSeedFile, replacedBuiltInNames, unknownServiceTypes } from "./seed-file";
 
 /**
  * Loads reference data. Safe to run more than once.
@@ -54,24 +54,25 @@ async function seedStaffUser() {
   console.log(inserted.length ? "Staff account: created" : "Staff account: already exists");
 }
 
-async function loadSeedResources(): Promise<{ label: string; resources: ResourceInputRaw[] }> {
+async function loadSeedResources(): Promise<{ label: string; resources: ResourceInputRaw[]; fromFile: boolean }> {
   const requested = process.argv[2];
   const filePath = path.resolve(requested ?? DEFAULT_SEED_FILE);
   if (!existsSync(filePath)) {
     // A path given on the command line must exist; the default file is optional.
     if (requested) throw new Error(`Seed file not found: ${requested}`);
-    return { label: "src/db/seed-data.ts", resources: seedResources };
+    return { label: "src/db/seed-data.ts", resources: seedResources, fromFile: false };
   }
   const file = parseSeedFile(JSON.parse(await readFile(filePath, "utf8")));
-  return { label: `${path.relative(process.cwd(), filePath)} (${file.generatedAt})`, resources: file.resources };
+  return { label: `${path.relative(process.cwd(), filePath)} (${file.generatedAt})`, resources: file.resources, fromFile: true };
 }
 
 /**
  * Loads the demo resources through the same path the back office uses:
  * save a revision, then validate it. Resources that already exist are skipped.
+ * When the seed file is loaded, the built-in demo resources it replaces are deactivated.
  */
 async function seedDemoResources() {
-  const { label, resources: source } = await loadSeedResources();
+  const { label, resources: source, fromFile } = await loadSeedResources();
   console.log(`Resources from ${label}: ${source.length}`);
 
   // Check every resource before writing any, so a bad file does not leave half a seed behind.
@@ -87,7 +88,8 @@ async function seedDemoResources() {
     return;
   }
 
-  const existing = new Set((await db.select({ name: resources.name }).from(resources)).map((r) => r.name));
+  const live = await db.select({ id: resources.id, name: resources.name, isActive: resources.isActive }).from(resources);
+  const existing = new Set(live.map((r) => r.name));
   let created = 0;
   for (const resource of source) {
     if (existing.has(resource.name)) continue;
@@ -97,14 +99,22 @@ async function seedDemoResources() {
   }
   console.log(`Resources: ${created} created, ${source.length - created} already there`);
 
-  // Older seed data used other names for some places. The seed never deletes, so point them out.
+  // The built-in demo data names some places differently from the seed file. Deactivate
+  // rather than delete, so their revision history stays and staff can reactivate them.
+  const replaced = new Set(fromFile ? replacedBuiltInNames(seedResources, source) : []);
+  let deactivated = 0;
+  for (const row of live) {
+    if (!replaced.has(row.name) || !row.isActive) continue;
+    await setResourceActive(row.id, false);
+    deactivated += 1;
+  }
+  if (fromFile) console.log(`Resources: ${deactivated} duplicates from the built-in demo data deactivated`);
+
+  // Anything else not in the seed data was added by people, not by a seed. Leave it alone.
   const names = new Set(source.map((resource) => resource.name));
-  const others = [...existing].filter((name) => !names.has(name));
+  const others = live.map((r) => r.name).filter((name) => !names.has(name) && !replaced.has(name));
   if (others.length) {
-    console.log(
-      `Note: ${others.length} resources in the database are not in this seed data. ` +
-        `If they are duplicates from an older seed, deactivate them in the back office:\n  ${others.join("\n  ")}`,
-    );
+    console.log(`Left unchanged: ${others.length} resources that are not in the seed data:\n  ${others.join("\n  ")}`);
   }
 }
 
