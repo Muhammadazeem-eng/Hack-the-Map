@@ -4,8 +4,8 @@
 > Slogan: `#ningúdormintalcarrer` / `#nadiedurmiendoenlacalle` ("nobody sleeping on the street")
 
 Sources:
-- `material/EN Hack-the-Map_Arrels-Challenge_Street-Guide_EN.pdf`: the challenge brief in English.
-- `material/HTM_Guia_Completa_Impresion_con_jornada_1.pdf`: the same brief in Spanish, plus the day's schedule.
+- `EN Hack-the-Map_Arrels-Challenge_Street-Guide_EN.pdf`: the challenge brief in English.
+- `HTM_Guia_Completa_Impresion_con_jornada_1.pdf`: the same brief in Spanish, plus the day's schedule.
 - The current digital guide: https://www.arrelsfundacio.org/es/guia-practica/
 
 ---
@@ -192,23 +192,23 @@ The jury will especially value connecting all three blocks, even with only a few
 
 | Material | Status |
 |---|---|
-| Challenge brief (EN + ES) | ✅ `material/` |
-| Arrels logo (black) | ✅ `material/Logo_Arrels_negre.png` |
-| Capitole logo | ✅ `material/Outlook-yyqrj5az.png` |
-| Digital guide (website) | ✅ **scraped** into `data/`: 60 resources, 238 listings, geocoded and assigned to districts (see `data/README.md`) |
+| Challenge brief (EN + ES) | ✅ the two PDFs listed under Sources |
+| Arrels logo (black) | ✅ `Logo_Arrels_negre.png` |
+| Capitole logo | ✅ `Outlook-yyqrj5az.png` |
+| Digital guide (website) | ✅ **scraped**: 60 resources, 238 listings, geocoded and assigned to districts (`resources.csv`, `services.csv`, `guide.sqlite`, `resources.geojson`) |
 | Jotform form (shows the current data model) | 🔗 https://form.jotform.com/213323119446349, not yet reviewed |
-| **Excel export from the form** (the real resource data) | ✅ `../material/BDD Recursos - Guia de carrer.xlsx` (⚠️ contains personal data and Jotform edit links, **do not commit**). Cleaned version: `../data/excel_resources_all_years.csv` |
-| **Printed street guide PDF** (current print layout) | ✅ `../material/Guia de carrer_br.pdf` (scanned image, edición 2026). Transcribed to `../data/print_guide_2026.csv`; comparison in `../data/CONSISTENCY.md` |
+| **Excel export from the form** (the real resource data) | ✅ `BDD Recursos - Guia de carrer.xlsx` (⚠️ contains personal data and Jotform edit links, **do not commit**). Cleaned version without personal data: `excel_resources_all_years.csv` |
+| **Printed street guide PDF** (current print layout) | ✅ `Guia de carrer_br.pdf` (scanned image, edición 2026). Transcribed to `print_guide_2026.csv`; comparison of website, print and Excel in `CONSISTENCY.md` |
 | **Arrels visual identity guide** (colours, fonts) | ❌ **missing**: listed in the brief |
-| Barcelona district boundaries (needed for the district filter) | ✅ `data/geo/districts.geojson` (from Open Data BCN) |
+| Barcelona district boundaries (needed for the district filter) | ✅ `districts.geojson` (from Open Data BCN) |
 | Inspiration | 🔗 Soliguía https://soliguia.cat/ca · Guía ON (Sant'Egidio) https://www.santegidio.org/downloads/Guia-ON-Barcelona-2026.pdf |
 
 **Next steps for data collection**
 1. Ask the Arrels mentors for the **Excel**, the **print PDF** and the **brand guide**.
 2. Open the Jotform to get the field list, then draft the DB schema: `Resource 1–n Service`, with per-service hours, conditions, women-adapted and pets-allowed fields, plus district, lat/lon, public/internal flags, status and last-reviewed date.
-3. ~~Scrape the 11 category pages as a fallback seed dataset~~ ✅ done: `data/`
-4. ~~Get the Barcelona district polygons~~ ✅ done: `data/geo/districts.geojson`
-5. Go through `data/REVIEW.md` with the Arrels mentors: wrong Maps links, conflicting hours, duplicate addresses.
+3. ~~Scrape the 11 category pages as a fallback seed dataset~~ ✅ done
+4. ~~Get the Barcelona district polygons~~ ✅ done: `districts.geojson`
+5. Go through `REVIEW.md` and `CONSISTENCY.md` with the Arrels mentors: wrong Maps links, conflicting hours, duplicate addresses.
 
 ---
 
