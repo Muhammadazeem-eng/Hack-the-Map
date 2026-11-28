@@ -1,0 +1,128 @@
+[
+ {
+  "label": "Pl. Catalunya",
+  "point": [
+   2.16994,
+   41.38687
+  ]
+ },
+ {
+  "label": "Pl. Espanya",
+  "point": [
+   2.14853,
+   41.37512
+  ]
+ },
+ {
+  "label": "Pl. Glòries",
+  "point": [
+   2.18717,
+   41.40287
+  ]
+ },
+ {
+  "label": "Sagrada Família",
+  "point": [
+   2.17428,
+   41.4035
+  ]
+ },
+ {
+  "label": "Arc de Triomf",
+  "point": [
+   2.18064,
+   41.39104
+  ]
+ },
+ {
+  "label": "Parc de la Ciutadella",
+  "point": [
+   2.18638,
+   41.38826
+  ]
+ },
+ {
+  "label": "Estació de Sants",
+  "point": [
+   2.14023,
+   41.37924
+  ]
+ },
+ {
+  "label": "Estació de França",
+  "point": [
+   2.1863,
+   41.38415
+  ]
+ },
+ {
+  "label": "Colom",
+  "point": [
+   2.17777,
+   41.3758
+  ]
+ },
+ {
+  "label": "La Boqueria",
+  "point": [
+   2.17158,
+   41.38173
+  ]
+ },
+ {
+  "label": "Catedral",
+  "point": [
+   2.17635,
+   41.38393
+  ]
+ },
+ {
+  "label": "Hospital Clínic",
+  "point": [
+   2.15109,
+   41.3886
+  ]
+ },
+ {
+  "label": "Hospital de Sant Pau",
+  "point": [
+   2.17422,
+   41.41398
+  ]
+ },
+ {
+  "label": "Camp Nou",
+  "point": [
+   2.12281,
+   41.38089
+  ]
+ },
+ {
+  "label": "Parc Güell",
+  "point": [
+   2.1516,
+   41.4142
+  ]
+ },
+ {
+  "label": "Montjuïc",
+  "point": [
+   2.16478,
+   41.3627
+  ]
+ },
+ {
+  "label": "Barceloneta",
+  "point": [
+   2.19268,
+   41.3793
+  ]
+ },
+ {
+  "label": "Fòrum",
+  "point": [
+   2.22276,
+   41.41018
+  ]
+ }
+]

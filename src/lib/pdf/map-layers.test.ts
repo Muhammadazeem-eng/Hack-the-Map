@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { basemap, decodeLine, encodeLine } from "@/lib/pdf/basemap";
 import { barcelonaBounds } from "@/data/districts";
 import {
+  detailBounds,
   distanceM,
+  mapHeightFor,
+  POINTS_PER_KM,
   labelSpots,
   layerPath,
   Occupancy,
@@ -140,5 +143,46 @@ describe("scale bar", () => {
     // Plaça de Catalunya to Arc de Triomf is a little under 1.4 km.
     expect(distanceM([2.17, 41.387], [2.1807, 41.391])).toBeGreaterThan(900);
     expect(distanceM([2.17, 41.387], [2.1807, 41.391])).toBeLessThan(1400);
+  });
+});
+
+describe("detail map", () => {
+  const raval = [
+    { lat: 41.3806, lng: 2.1665 },
+    { lat: 41.3795, lng: 2.1705 },
+    { lat: 41.3832, lng: 2.1690 },
+  ];
+
+  it("is 1:12,500: one kilometre is 8 cm on paper", () => {
+    expect(POINTS_PER_KM).toBeCloseTo((80 / 25.4) * 72, 5);
+  });
+
+  it("frames places within walking distance at the fixed scale, centred on them", () => {
+    const b = detailBounds(raval, 520, 300, 15);
+    expect(b).not.toBeNull();
+    if (!b) return;
+    const { width, height } = spanKm(b);
+    expect(width).toBeCloseTo(520 / POINTS_PER_KM, 2);
+    expect(height).toBeCloseTo(300 / POINTS_PER_KM, 2);
+    for (const p of raval) {
+      expect(p.lat).toBeGreaterThan(b.minLat);
+      expect(p.lat).toBeLessThan(b.maxLat);
+      expect(p.lng).toBeGreaterThan(b.minLng);
+      expect(p.lng).toBeLessThan(b.maxLng);
+    }
+  });
+
+  it("gives up when the places are too far apart, so the city map is used", () => {
+    const spread = [...raval, { lat: 41.437, lng: 2.17 }]; // Nou Barris, 6 km north
+    expect(detailBounds(spread, 520, 470, 15)).toBeNull();
+  });
+
+  it("chooses the short map, the tall one, or the city size", () => {
+    const heights = { short: 300, tall: 470 };
+    expect(mapHeightFor(raval, 520, 15, heights)).toBe(300);
+    const northSouth = [{ lat: 41.375, lng: 2.17 }, { lat: 41.389, lng: 2.17 }]; // 1.6 km apart
+    expect(mapHeightFor(northSouth, 520, 15, heights)).toBe(470);
+    const city = [{ lat: 41.36, lng: 2.1 }, { lat: 41.44, lng: 2.2 }];
+    expect(mapHeightFor(city, 520, 15, heights)).toBe(300);
   });
 });

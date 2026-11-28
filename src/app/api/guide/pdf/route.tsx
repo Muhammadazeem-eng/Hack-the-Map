@@ -1,15 +1,17 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { cacheTag } from "next/cache";
 import { GUIDE_TAG } from "@/lib/guide/cache";
-import { filtersToQuery, hasFilters, numberGuide, parseFilters, type GuideFilters } from "@/lib/guide/filters";
+import { filtersToQuery, hasFilters, numberGuide, type GuideFilters } from "@/lib/guide/filters";
 import { getGuide, getServiceTypes } from "@/lib/guide/queries";
-import { defaultLocale, getDictionary, isLocale, type Locale } from "@/lib/i18n";
+import { getDictionary, type Locale } from "@/lib/i18n";
 import { GuideDocument } from "@/lib/pdf/GuideDocument";
 import { createLimiter, TooBusyError } from "@/lib/pdf/limiter";
 import { MAP_WIDTH, mapHeight } from "@/lib/pdf/map-size";
+import { formFields, pdfSelection, type PdfFields } from "@/lib/pdf/pdf-request";
 import { boundsFor } from "@/lib/pdf/project";
 import { buildSheet } from "@/lib/pdf/sheet";
 import { createTileView, fetchTileImages, tilesRequested } from "@/lib/pdf/tiles";
+import { parsePrintPosition, type PrintPosition } from "@/lib/validation/print-position";
 import { barcelonaBounds } from "@/data/districts";
 
 // At most four PDFs are built at once per server; up to forty more wait up to fifteen
@@ -26,23 +28,18 @@ const runLimited = createLimiter(4, 40, 15_000);
 type Layout = "sheet" | "a4";
 
 /**
- * Builds the PDF for one language, one set of filters and one day.
- *
- * The result is cached and tagged like the guide itself, so a popular download
- * (the full guide) is built once, not on every click, and is rebuilt as soon as
- * staff validate, activate or deactivate anything. The day is part of the key,
- * so the date printed on the document is always today's.
+ * Renders the PDF. Not cached by itself: downloads without a position go
+ * through the cached wrapper below, and a download with the visitor's position
+ * calls this directly, so the server keeps no record of where anyone was.
  */
-async function buildGuidePdf(
+async function renderGuidePdf(
   locale: Locale,
   filters: GuideFilters,
   day: string,
   origin: string,
   layout: Layout,
+  position: PrintPosition | null,
 ): Promise<string> {
-  "use cache";
-  cacheTag(GUIDE_TAG);
-
   const [dictionary, guide, serviceTypes] = await Promise.all([
     getDictionary(locale),
     getGuide(filters),
@@ -55,7 +52,7 @@ async function buildGuidePdf(
   const guideUrl = `${origin}/${locale}${filtersToQuery(filters)}`;
 
   if (layout === "sheet") {
-    const sheet = await buildSheet({ locale, dictionary, items, generatedAt, guideUrl });
+    const sheet = await buildSheet({ locale, dictionary, items, generatedAt, guideUrl, position });
     console.info(`Printed sheet built: list set in ${sheet.fontSize}pt.`);
     if (sheet.overflow) {
       console.warn("The full guide no longer fits one side of the printed sheet, even at the smallest text size.");
@@ -73,36 +70,39 @@ async function buildGuidePdf(
   const streetMap = images ? { view, images } : null;
 
   const buffer = await renderToBuffer(
-      <GuideDocument
-        locale={locale}
-        dictionary={dictionary}
-        items={items}
-        streetMap={streetMap}
-        filters={filters}
-        serviceTypes={serviceTypes}
-        generatedAt={generatedAt}
-        guideUrl={guideUrl}
-      />,
+    <GuideDocument
+      locale={locale}
+      dictionary={dictionary}
+      items={items}
+      streetMap={streetMap}
+      filters={filters}
+      serviceTypes={serviceTypes}
+      generatedAt={generatedAt}
+      guideUrl={guideUrl}
+      position={position}
+    />,
   );
   return buffer.toString("base64");
 }
 
 /**
- * The printable guide as a PDF, from what is published at that moment.
- * It accepts the same filters as the guide page:
+ * Builds the PDF for one language, one set of filters and one day, without a position.
  *
- *   /api/guide/pdf?locale=es&types=shower,luggage-storage&districts=ciutat-vella
- *
- * No sign-in is needed and nothing about the request is logged.
+ * The result is cached and tagged like the guide itself, so a popular download
+ * (the full guide) is built once, not on every click, and is rebuilt as soon as
+ * staff validate, activate or deactivate anything. The day is part of the key,
+ * so the date printed on the document is always today's.
  */
-export async function GET(request: Request) {
+async function buildGuidePdf(locale: Locale, filters: GuideFilters, day: string, origin: string, layout: Layout): Promise<string> {
+  "use cache";
+  cacheTag(GUIDE_TAG);
+  return renderGuidePdf(locale, filters, day, origin, layout, null);
+}
+
+/** Answers a PDF request; shared by the GET link and the POST form. */
+async function respond(request: Request, fields: PdfFields, position: PrintPosition | null): Promise<Response> {
   const url = new URL(request.url);
-  const params = Object.fromEntries(url.searchParams);
-  const requested = params.locale ?? defaultLocale;
-  const locale = isLocale(requested) ? requested : defaultLocale;
-  // Sorted, so the same selection in a different order shares one cached file.
-  const parsed = parseFilters(params);
-  const filters: GuideFilters = { types: [...parsed.types].sort(), districts: [...parsed.districts].sort() };
+  const { locale, filters } = pdfSelection(fields);
 
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
   const protocol = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
@@ -112,7 +112,7 @@ export async function GET(request: Request) {
 
   // The whole guide goes on the large sheet. A selection is short, so it stays on A4,
   // which an office printer can handle.
-  const layout: Layout = !hasFilters(filters) && params.layout !== "a4" ? "sheet" : "a4";
+  const layout: Layout = !hasFilters(filters) && fields.layout !== "a4" ? "sheet" : "a4";
 
   const dictionary = await getDictionary(locale);
   let pdf: Buffer;
@@ -120,7 +120,12 @@ export async function GET(request: Request) {
     // The limit wraps the cached function from outside. An error thrown inside a
     // cached function reaches the caller as an anonymous failure, which turned
     // "busy, try again" into a plain server error.
-    pdf = Buffer.from(await runLimited(() => buildGuidePdf(locale, filters, day, origin, layout)), "base64");
+    const base64 = await runLimited(() =>
+      position
+        ? renderGuidePdf(locale, filters, day, origin, layout, position)
+        : buildGuidePdf(locale, filters, day, origin, layout),
+    );
+    pdf = Buffer.from(base64, "base64");
   } catch (error) {
     if (!(error instanceof TooBusyError)) throw error;
     return new Response(dictionary.pdf.busy, {
@@ -137,4 +142,35 @@ export async function GET(request: Request) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+/**
+ * The printable guide as a PDF, from what is published at that moment.
+ * It accepts the same filters as the guide page:
+ *
+ *   /api/guide/pdf?locale=es&types=shower,luggage-storage&districts=ciutat-vella
+ *
+ * No sign-in is needed and nothing about the request is logged. A position in
+ * the address is ignored: it is only accepted in a POST body, never in a URL
+ * that hosting logs keep.
+ */
+export async function GET(request: Request) {
+  return respond(request, Object.fromEntries(new URL(request.url).searchParams), null);
+}
+
+/**
+ * The same PDF from the download form, which may carry the visitor's position
+ * (`lat`, `lng`, already rounded) when they chose to include it. With a valid
+ * position the map shows "you are here" and the file is built outside the
+ * cache. The position is never logged or stored. Without one, or with an
+ * invalid one, this is exactly the GET download.
+ */
+export async function POST(request: Request) {
+  let fields: PdfFields = {};
+  try {
+    fields = formFields(await request.formData());
+  } catch {
+    // Not a form: answer with the usual PDF rather than an error.
+  }
+  return respond(request, fields, parsePrintPosition(fields));
 }

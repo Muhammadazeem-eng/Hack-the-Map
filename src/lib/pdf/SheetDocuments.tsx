@@ -10,6 +10,7 @@ import { format, localeTags, pick, type Dictionary, type Locale } from "@/lib/i1
 // Importing GuideDocument registers the fonts used here.
 import "@/lib/pdf/GuideDocument";
 import { PrintMap, type StreetMap } from "@/lib/pdf/PrintMap";
+import type { PrintPosition } from "@/lib/validation/print-position";
 import type { Corner } from "@/lib/pdf/inset";
 import type { Bounds } from "@/lib/pdf/project";
 import {
@@ -248,10 +249,15 @@ export function MapSheetDocument({
   items,
   streetMap,
   inset,
+  position,
+  youAreHere,
 }: {
   items: NumberedResource[];
   streetMap: StreetMap | null;
   inset: Inset | null;
+  /** "You are here", drawn on the city map and, when it is in the old town, on the enlarged part. */
+  position?: PrintPosition | null;
+  youAreHere?: string;
 }) {
   return (
     <Document>
@@ -264,6 +270,8 @@ export function MapSheetDocument({
           radius={SHEET_MARKER_RADIUS}
           frame={inset?.bounds}
           zoom={SHEET_MAP_ZOOM}
+          position={position}
+          youAreHere={youAreHere}
         />
         {inset ? (
           <View style={{ position: "absolute", left: inset.corner.left, top: inset.corner.top, borderWidth: 4, borderColor: INK, backgroundColor: "#ffffff" }}>
@@ -278,6 +286,8 @@ export function MapSheetDocument({
               radius={SHEET_MARKER_RADIUS}
               zoom={INSET_MAP_ZOOM}
               bounds={inset.bounds}
+              position={position}
+              youAreHere={youAreHere}
             />
           </View>
         ) : null}

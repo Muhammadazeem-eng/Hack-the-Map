@@ -1,4 +1,5 @@
 import data from "@/data/print-map/basemap.json";
+import landmarkData from "@/data/print-map/landmarks.json";
 
 /**
  * The background of the printed map, built once from OpenStreetMap by
@@ -16,6 +17,9 @@ export type BasemapRoad = { cls: RoadClass; name?: string; lines: LngLat[][] };
 export type MetroLine = { ref: string; colour: string; paths: LngLat[][] };
 
 export type MetroStation = { name: string; point: LngLat; lines: string[] };
+
+/** A place everybody knows, drawn with a star and a short name (scripts/build-print-landmarks.ts). */
+export type Landmark = { label: string; point: LngLat };
 
 export type Basemap = {
   /** Credit line that must be printed with the map. */
@@ -85,3 +89,5 @@ export function decodeBasemap(stored: StoredBasemap): Basemap {
 }
 
 export const basemap: Basemap = decodeBasemap(data as StoredBasemap);
+
+export const landmarks = landmarkData as Landmark[];

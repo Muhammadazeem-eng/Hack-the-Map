@@ -8,9 +8,10 @@ import { hasFilters } from "@/lib/guide/filters";
 import { closesNextDay, formatTime, groupHours } from "@/lib/guide/hours";
 import type { PublicService, ServiceTypeInfo } from "@/lib/guide/public-resource";
 import { format, localeTags, pick, type Dictionary, type Locale } from "@/lib/i18n";
-import { MAP_WIDTH, mapHeight } from "@/lib/pdf/map-size";
+import { a4MapHeight, MAP_WIDTH } from "@/lib/pdf/map-size";
 import { PrintMap, type StreetMap } from "@/lib/pdf/PrintMap";
 import { styles } from "@/lib/pdf/styles";
+import type { PrintPosition } from "@/lib/validation/print-position";
 
 const publicFile = (...parts: string[]) => path.join(process.cwd(), "public", ...parts);
 
@@ -40,6 +41,8 @@ export type GuideDocumentProps = {
   guideUrl: string;
   /** Street map tiles for the map. Without them the outline map is drawn. */
   streetMap?: StreetMap | null;
+  /** "You are here" on the map, only when the visitor chose to include it. Never stored. */
+  position?: PrintPosition | null;
 };
 
 /** "Lunes a viernes: 9:00 a 12:00 y 15:30 a 18:30", one line per group of days. */
@@ -189,6 +192,7 @@ export function GuideDocument({
   generatedAt,
   guideUrl,
   streetMap,
+  position,
 }: GuideDocumentProps) {
   const { site, guide, pdf } = dictionary;
   const social = items.filter((item) => item.kind === "social");
@@ -225,7 +229,14 @@ export function GuideDocument({
 
         <Text style={styles.sectionTitle} minPresenceAhead={90}>{pdf.mapTitle}</Text>
         <View style={styles.mapFrame}>
-          <PrintMap items={items} width={MAP_WIDTH} height={mapHeight(items.length)} streetMap={streetMap} />
+          <PrintMap
+            items={items}
+            width={MAP_WIDTH}
+            height={streetMap ? streetMap.view.height : a4MapHeight(items, position)}
+            streetMap={streetMap}
+            position={position}
+            youAreHere={pdf.youAreHere}
+          />
         </View>
         <View style={styles.legend}>
           <View style={styles.legendItem}>
@@ -236,6 +247,12 @@ export function GuideDocument({
             <View style={[styles.badge, styles.badgeRound, { width: 11, height: 11 }]} />
             <Text>{pdf.legendOther}</Text>
           </View>
+          {position ? (
+            <View style={styles.legendItem}>
+              <View style={[styles.badge, styles.badgeRound, { width: 11, height: 11, borderWidth: 3 }]} />
+              <Text>{pdf.youAreHere}</Text>
+            </View>
+          ) : null}
           <Text>{pdf.legendNote}</Text>
         </View>
         {streetMap ? <Text style={styles.small}>{pdf.mapCredit}</Text> : null}

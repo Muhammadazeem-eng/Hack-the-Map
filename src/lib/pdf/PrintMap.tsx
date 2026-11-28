@@ -5,6 +5,7 @@ import { MapMarkers } from "@/lib/pdf/MapMarkers";
 import { markerRadius } from "@/lib/pdf/map-size";
 import { spreadMarkers, type Bounds } from "@/lib/pdf/project";
 import { INK } from "@/lib/pdf/styles";
+import type { PrintPosition } from "@/lib/validation/print-position";
 import type { TileImages, TileView } from "@/lib/pdf/tiles";
 
 /** A real street map, when its tiles could be fetched. */
@@ -23,6 +24,12 @@ type Props = {
   zoom?: number;
   /** For the vector map: the area to show, when it is not the area around the places. */
   bounds?: Bounds;
+  /**
+   * For the vector map: "you are here", when the visitor chose to include it.
+   * The tile map (PRINT_MAP=tiles) does not draw it yet.
+   */
+  position?: PrintPosition | null;
+  youAreHere?: string;
 };
 
 /**
@@ -31,7 +38,18 @@ type Props = {
  * needing no network. When street map tiles are passed in (PRINT_MAP=tiles) it
  * is drawn from those instead, with the same numbered markers on top.
  */
-export function PrintMap({ items, width, height, streetMap, radius: wantedRadius, frame, zoom = 1, bounds }: Props) {
+export function PrintMap({
+  items,
+  width,
+  height,
+  streetMap,
+  radius: wantedRadius,
+  frame,
+  zoom = 1,
+  bounds,
+  position,
+  youAreHere,
+}: Props) {
   if (!streetMap) {
     return (
       <DistrictMap
@@ -43,6 +61,8 @@ export function PrintMap({ items, width, height, streetMap, radius: wantedRadius
         zoom={zoom}
         bounds={bounds}
         frame={frame}
+        position={position}
+        youAreHere={youAreHere}
       />
     );
   }

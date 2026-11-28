@@ -217,3 +217,54 @@ export function labelSpots(rings: Point[][], frame: { width: number; height: num
   }
   return spots.sort((a, b) => b.room - a.room);
 }
+
+/**
+ * Scale of the detail map: 1 cm on paper is 125 m. Streets and their names are
+ * readable, and the A4 map covers about 2.3 km across, a walk of half an hour.
+ */
+export const DETAIL_SCALE = 12_500;
+/** PDF points per kilometre at DETAIL_SCALE (72 points per inch). */
+export const POINTS_PER_KM = (1_000_000 / DETAIL_SCALE / 25.4) * 72;
+
+/**
+ * The area of a detail map at DETAIL_SCALE, centred on the given positions, or
+ * null when they do not fit with `margin` points to spare on every side (then
+ * the map shows the city instead).
+ */
+export function detailBounds(
+  positions: { lat: number; lng: number }[],
+  width: number,
+  height: number,
+  margin: number,
+): Bounds | null {
+  if (positions.length === 0) return null;
+  const lats = positions.map((p) => p.lat);
+  const lngs = positions.map((p) => p.lng);
+  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const midLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+  const kmLng = kmPerDegLng(midLat);
+  const spanXKm = (Math.max(...lngs) - Math.min(...lngs)) * kmLng;
+  const spanYKm = (Math.max(...lats) - Math.min(...lats)) * KM_PER_DEG_LAT;
+  const usableX = (width - 2 * margin) / POINTS_PER_KM;
+  const usableY = (height - 2 * margin) / POINTS_PER_KM;
+  if (spanXKm > usableX || spanYKm > usableY) return null;
+  const halfLat = height / POINTS_PER_KM / KM_PER_DEG_LAT / 2;
+  const halfLng = width / POINTS_PER_KM / kmLng / 2;
+  return { minLat: midLat - halfLat, maxLat: midLat + halfLat, minLng: midLng - halfLng, maxLng: midLng + halfLng };
+}
+
+/**
+ * How tall the map should be: the short map when the places fit on it at the
+ * detail scale, the tall one when they only fit there, and otherwise the size
+ * for a city map (tall when there are many places, so numbers have room).
+ */
+export function mapHeightFor(
+  positions: { lat: number; lng: number }[],
+  width: number,
+  margin: number,
+  heights: { short: number; tall: number },
+): number {
+  if (detailBounds(positions, width, heights.short, margin)) return heights.short;
+  if (detailBounds(positions, width, heights.tall, margin)) return heights.tall;
+  return positions.length > 25 ? heights.tall : heights.short;
+}
