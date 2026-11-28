@@ -206,6 +206,10 @@ Then open http://localhost:3000. To confirm the database is reachable, open http
 | `npm run build` | Build for production |
 | `npm run start` | Run the production build |
 | `npm run lint` | Run ESLint |
+| `npm run test` | Run the unit tests |
+| `npm run db:push` | Apply the database schema to Neon |
+| `npm run db:seed` | Load service types, the first staff account and demo resources |
+| `npm run db:import-excel -- "file.xlsx"` | Load the Jotform Excel export into the review queue as pending entries |
 
 ## Project structure
 

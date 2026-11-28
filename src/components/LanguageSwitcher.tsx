@@ -9,11 +9,7 @@ import { locales, type Locale } from "@/lib/types";
 
 type Props = { current: Locale; label: string };
 
-function Links({ current, label, query }: Props & { query: string }) {
-  const pathname = usePathname();
-  // The first path segment is the language. Swap it and keep the rest.
-  const rest = pathname.split("/").slice(2).join("/");
-
+function Links({ current, label, rest, query }: Props & { rest: string; query: string }) {
   return (
     <nav aria-label={label} className="flex items-center gap-2">
       <Languages aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
@@ -46,17 +42,21 @@ function Links({ current, label, query }: Props & { query: string }) {
   );
 }
 
-function LinksWithQuery(props: Props) {
+function LinksForCurrentPage(props: Props) {
+  const pathname = usePathname();
   const params = useSearchParams();
+  // The first path segment is the language. Swap it and keep the rest.
+  const rest = pathname.split("/").slice(2).join("/");
   const query = params.toString();
-  return <Links {...props} query={query ? `?${query}` : ""} />;
+  return <Links {...props} rest={rest} query={query ? `?${query}` : ""} />;
 }
 
 /** Links to the same page in each language, keeping the selected filters. */
 export function LanguageSwitcher(props: Props) {
   return (
-    <Suspense fallback={<Links {...props} query="" />}>
-      <LinksWithQuery {...props} />
+    // Until the address is known, link to the home page of each language.
+    <Suspense fallback={<Links {...props} rest="" query="" />}>
+      <LinksForCurrentPage {...props} />
     </Suspense>
   );
 }

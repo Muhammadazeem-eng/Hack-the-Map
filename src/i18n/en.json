@@ -67,5 +67,14 @@
     "yes": "Yes",
     "no": "No",
     "to": "to"
+  },
+  "submit": {
+    "heading": "Update your organisation's details",
+    "intro": "Use this form to send us information about your service. The Arrels team will check it before it is published in the guide.",
+    "prefilled": "This is the information we have published. Change what is needed and send it.",
+    "formLanguage": "The form is in Spanish.",
+    "notFound": "This link is not valid. Ask Arrels Fundació for a new one.",
+    "thanksHeading": "Thank you. We have received the information.",
+    "thanksText": "The Arrels team will check it. Nothing is published until we validate it."
   }
 }

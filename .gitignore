@@ -48,3 +48,7 @@ next-env.d.ts
 
 # shared seed data: unvalidated draft, distributed within the team
 /seed-data/
+
+# Arrels source material: holds personal data, never commit
+*.xlsx
+*.xls

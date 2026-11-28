@@ -67,5 +67,14 @@
     "yes": "Sí",
     "no": "No",
     "to": "a"
+  },
+  "submit": {
+    "heading": "Actualitza les dades de la teva entitat",
+    "intro": "Fes servir aquest formulari per enviar-nos la informació del teu recurs. L'equip d'Arrels la revisarà abans de publicar-la a la guia.",
+    "prefilled": "Aquestes són les dades que tenim publicades. Canvia el que calgui i envia-ho.",
+    "formLanguage": "El formulari és en castellà.",
+    "notFound": "Aquest enllaç no és vàlid. Demana'n un de nou a Arrels Fundació.",
+    "thanksHeading": "Gràcies. Hem rebut la informació.",
+    "thanksText": "L'equip d'Arrels la revisarà. No es publica fins que la validem."
   }
 }

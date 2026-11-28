@@ -34,7 +34,7 @@ Wrong information can send a person across the city for nothing. The rule that s
 Open items that do not block the build:
 
 - The Arrels logo PNG has not been added to the repository. Until it is placed at `public/brand/arrels-logo.png`, the header shows the text "Arrels Fundació".
-- The Excel export from Jotform is not available. Field names come from the live form instead.
+- The Jotform Excel export arrived during the build. `npm run db:import-excel` loads it into the review queue as pending entries; nothing from it is public until staff validate each one. The file holds personal data and must stay outside the repository.
 
 ## 3. Scope
 
@@ -115,7 +115,7 @@ draft ──► pending ──► published      (staff validate; live tables ar
               └─────► rejected       (staff reject with a note)
 ```
 
-Only `publishRevision()` writes resource content into the live tables. It runs in one transaction, creates the resource row on first publish, replaces the services and hours, sets `last_reviewed_at`, and refreshes the public cache. Published revisions are kept, which gives a version history for free.
+Only `publishRevision()` writes resource content into the live tables. It runs in one transaction, creates the resource row on first publish, replaces the services and hours, and sets `last_reviewed_at`. The Server Action that calls it then calls `refreshGuide()` (`src/lib/guide/cache.ts`) to refresh the public cache; the two are separate so scripts such as the seed and the Excel import can publish without Next.js. Published revisions are kept, which gives a version history for free.
 
 Activating or deactivating a resource or service is a flag on the live row. It is not a content change, so staff can do it directly.
 
@@ -158,7 +158,8 @@ The PDF needs a map that is legible in black and white and does not depend on a 
 | `/` | `src/proxy.ts` | Redirects to `/es`. |
 | `/{locale}` | `src/app/(public)/[locale]/page.tsx` | Guide: filters, map, list, download button. |
 | `/{locale}/resource/{slug}` | `src/app/(public)/[locale]/resource/[slug]/page.tsx` | Resource information sheet. |
-| `/{locale}/submit` and `/{locale}/submit/{token}` | `src/app/(public)/[locale]/submit/[[...token]]/page.tsx` | External form. |
+| `/{locale}/submit` | `src/app/(public)/[locale]/submit/page.tsx` | External form, blank. |
+| `/{locale}/submit/{token}` | `src/app/(public)/[locale]/submit/[token]/page.tsx` | External form, pre-filled from one resource's secret link. |
 | `/api/guide/pdf` | `src/app/api/guide/pdf/route.ts` | PDF download. Accepts `locale`, `types`, `districts`. |
 | `/admin/login` | `src/app/(admin)/admin/login/page.tsx` | Staff sign-in. |
 | `/admin` | `src/app/(admin)/admin/(protected)/page.tsx` | Review queue and counts. |
@@ -175,7 +176,7 @@ The PDF needs a map that is legible in black and white and does not depend on a 
 | `resources` | `id`, `slug`, `name`, `address`, `postal_code`, `district`, `lat`, `lng`, `phone`, `email`, `website`, `how_to_get_there` (i18n), `notes` (i18n), `is_active`, `edit_token`, `last_reviewed_at`; internal only: `internal_notes`, `contact_person`, `contact_email` |
 | `services` | `id`, `resource_id`, `service_type_id`, `description` (i18n), `access_conditions` (i18n), `requires_appointment`, `appointment_info` (i18n), `women_specific` (`none`, `exclusive`, `separate`), `women_info` (i18n), `pets_policy` (`allowed`, `at_door`, `not_allowed`, `unknown`), `hours_note` (i18n), `is_active`, `sort_order` |
 | `service_hours` | `id`, `service_id`, `weekday` (1 to 7), `opens`, `closes` |
-| `revisions` | `id`, `resource_id` (null for a new resource), `source`, `status`, `payload` (JSON), `submitter_name`, `submitter_email`, `review_note`, `created_by`, `reviewed_by`, `created_at`, `reviewed_at` |
+| `revisions` | `id`, `resource_id` (null for a new resource), `source`, `status`, `payload` (JSON), `submitter_name`, `submitter_email`, `submitter_note`, `review_note`, `created_by`, `reviewed_by`, `created_at`, `reviewed_at` |
 
 An i18n column is JSON of the form `{ "es": "...", "ca": "...", "en": "..." }`. Only `es` is required.
 
@@ -238,7 +239,7 @@ The brief lists these as additional features. The data model leaves room for eac
 - Machine translation. Staff type translations by hand; anything missing falls back to Spanish.
 - Editing the list of service types or districts in the back office. Both are seeded.
 - Staff account management screens. The first account is created by the seed script.
-- Importing the Jotform Excel file.
+- The form for organisations has Spanish labels only. The page around it is translated.
 
 ## 8. Acceptance criteria
 

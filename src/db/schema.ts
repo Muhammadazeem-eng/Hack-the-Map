@@ -140,6 +140,8 @@ export const revisions = pgTable(
     payload: jsonb("payload").$type<ResourceInput>().notNull(),
     submitterName: text("submitter_name"),
     submitterEmail: text("submitter_email"),
+    // Message from the organisation to Arrels. Internal: never shown publicly.
+    submitterNote: text("submitter_note"),
     reviewNote: text("review_note"),
     createdBy: uuid("created_by").references(() => staffUsers.id),
     reviewedBy: uuid("reviewed_by").references(() => staffUsers.id),

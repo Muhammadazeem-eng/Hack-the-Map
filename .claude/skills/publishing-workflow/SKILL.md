@@ -34,7 +34,7 @@ draft ──► pending ──► published
 
 **Staff save a draft or send to review.** `saveRevision(input, { status, source: "staff", resourceId?, revisionId?, staffId })`. Live tables are not touched.
 
-**An organisation submits the form.** `saveRevision(input, { status: "pending", source: "external", resourceId?, submitter })`. The action sets status and source itself; it never reads them from the request. `resourceId` comes only from looking up the `edit_token` on the server.
+**An organisation submits the form.** `saveRevision(input, { status: "pending", source: "external", resourceId?, submitter })`. The action sets status and source itself; it never reads them from the request. `resourceId` comes only from looking up the `edit_token` on the server. For an update, `saveRevision()` strips any internal field the request carried and copies in the internal notes, contact and map position Arrels already holds, so validating the change does not erase them.
 
 **Staff validate.** `publishRevision(revisionId, staffId)` in one transaction:
 
@@ -42,11 +42,11 @@ draft ──► pending ──► published
 2. If `resource_id` is null, insert the resource with a new slug and `edit_token`, and store the id on the revision. Otherwise update the resource row.
 3. Delete that resource's services and hours and insert them from the payload, preserving each service's `is_active` flag when a service with the same type already existed.
 4. Set `last_reviewed_at` on the resource, and `status = "published"`, `reviewed_by`, `reviewed_at` on the revision.
-5. After the transaction, call `updateTag("guide")` so the public guide shows the change.
+5. The Server Action that called it then calls `refreshGuide()` from `src/lib/guide/cache.ts`, so the public guide shows the change. `publishRevision()` itself has no Next.js imports, which lets the seed and import scripts use it.
 
 **Staff reject.** `rejectRevision(revisionId, staffId, note)`. Live tables are not touched.
 
-**Staff deactivate or reactivate.** `setResourceActive()` or `setServiceActive()`, then `updateTag("guide")`. No data is deleted.
+**Staff deactivate or reactivate.** `setResourceActive()` or `setServiceActive()`, then `refreshGuide()`. No data is deleted.
 
 ## Rules to keep
 

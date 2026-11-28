@@ -11,6 +11,7 @@ npm run build      # production build; run before saying work is done
 npm run test       # Vitest
 npm run db:push    # apply schema
 npm run db:seed    # load demo data
+npm run db:import-excel -- "file.xlsx"   # Jotform export into the review queue, as pending
 ```
 
 ## Rules that must never be broken
@@ -21,11 +22,13 @@ npm run db:seed    # load demo data
 - Social Services resources are shown with every filter combination, on screen and in the PDF.
 - Every server action that changes data calls `requireStaff()` first. The one exception is the external form action, which can only create a `pending` revision.
 - Collect no data about people who use the guide: no analytics, no tracking, no accounts.
+- Arrels' Excel export holds personal data. Never commit it or anything derived from it.
 
 ## Gotchas in this stack
 
 - This is Next.js 16 and it differs from older versions. Read the bundled docs in `node_modules/next/dist/docs/01-app/` before using an API you are unsure about.
-- `cacheComponents` is on. Reading the database, `cookies()`, or `searchParams` outside `<Suspense>` or `"use cache"` fails the build. Cached guide queries use `cacheTag("guide")`; publishing calls `updateTag("guide")`.
+- `cacheComponents` is on. Reading the database, `cookies()`, or `searchParams` outside `<Suspense>` or `"use cache"` fails the build. Cached guide queries use `cacheTag("guide")`; after publishing, activating or deactivating, the Server Action calls `refreshGuide()`.
+- A page with a param that is only known at request time (a token, an id) must await `params` inside `<Suspense>`, or the build fails.
 - `params` and `searchParams` are Promises. Await them.
 - Middleware is named `src/proxy.ts`.
 - Tailwind 4 has no `tailwind.config`. Tokens live in `@theme` in `src/app/globals.css`.

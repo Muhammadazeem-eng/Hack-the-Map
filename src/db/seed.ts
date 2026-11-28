@@ -1,8 +1,10 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { serviceTypeSeeds } from "@/data/service-types";
 import { hashPassword } from "@/lib/password";
+import { publishRevision, saveRevision } from "@/lib/revisions";
 import { db, pool } from "./index";
-import { serviceTypes, staffUsers } from "./schema";
+import { resources, serviceTypes, staffUsers } from "./schema";
+import { seedResources } from "./seed-data";
 
 /**
  * Loads reference data. Safe to run more than once.
@@ -45,10 +47,35 @@ async function seedStaffUser() {
   console.log(inserted.length ? "Staff account: created" : "Staff account: already exists");
 }
 
+/**
+ * Loads the demo resources through the same path the back office uses:
+ * save a revision, then validate it. Resources that already exist are skipped.
+ */
+async function seedDemoResources() {
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const [staff] = email
+    ? await db.select({ id: staffUsers.id }).from(staffUsers).where(eq(staffUsers.email, email)).limit(1)
+    : [];
+  if (!staff) {
+    console.log("Resources: skipped. A staff account is needed to validate them.");
+    return;
+  }
+
+  const existing = new Set((await db.select({ name: resources.name }).from(resources)).map((r) => r.name));
+  let created = 0;
+  for (const resource of seedResources) {
+    if (existing.has(resource.name)) continue;
+    const revision = await saveRevision(resource, { status: "pending", source: "staff", staffId: staff.id });
+    await publishRevision(revision.id, staff.id);
+    created += 1;
+  }
+  console.log(`Resources: ${created} created, ${seedResources.length - created} already there`);
+}
+
 async function main() {
   await seedServiceTypes();
   await seedStaffUser();
-  // Resources in seed-data.ts are loaded here once publishing exists (PLAN task 8).
+  await seedDemoResources();
 }
 
 main()

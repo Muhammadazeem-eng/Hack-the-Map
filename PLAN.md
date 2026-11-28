@@ -78,7 +78,7 @@ If time runs short, cut in this order: outlines on the PDF map (keep markers and
 **8. Revision logic**
 
 - Files: `src/lib/revisions.ts`, `src/lib/revisions.test.ts`, `src/lib/slug.ts`, `src/db/seed.ts`
-- Implement the five functions in PRD section 6. `publishRevision()` runs in one transaction and calls `updateTag("guide")`.
+- Implement the five functions in PRD section 6. `publishRevision()` runs in one transaction. Server Actions call `refreshGuide()` afterwards.
 - Extend the seed script to load the resources in `seed-data.ts` by calling `saveRevision()` then `publishRevision()`, so the seed uses the real path.
 - Done when tests cover the pure helper that turns a `ResourceInput` into rows, the live tables are only written from this file, and the seeded resources are in the database. (B9 to B12)
 
@@ -107,7 +107,7 @@ If time runs short, cut in this order: outlines on the PDF map (keep markers and
 
 **12. External form**
 
-- Files: `src/app/(public)/[locale]/submit/[[...token]]/page.tsx`, `src/app/(public)/[locale]/submit/actions.ts`, `src/app/(public)/[locale]/submit/thanks/page.tsx`
+- Files: `src/app/(public)/[locale]/submit/page.tsx`, `src/app/(public)/[locale]/submit/[token]/page.tsx`, `src/app/(public)/[locale]/submit/actions.ts`, `src/app/(public)/[locale]/submit/thanks/page.tsx`
 - With no token, a blank form. With a valid token, the form pre-filled from the live resource. An unknown token shows "not found".
 - `noindex`, a honeypot field, server-side validation. The action can only create a `pending` revision with source `external`.
 - Done when acceptance criterion 6 passes. (B7)

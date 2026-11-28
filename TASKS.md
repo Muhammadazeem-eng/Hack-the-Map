@@ -14,12 +14,12 @@ Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in 
 
 ## Phase 1: Back office
 
-- [ ] 8. Revision logic: save, publish, reject, activate, deactivate; seed resources loaded
-- [ ] 9. Resource form with services, hours and location picker
-- [ ] 10. Resource list, create and edit screens
-- [ ] 11. Review queue and review screen with comparison
-- [ ] 12. External form, blank and pre-filled by token
-- [ ] 13. Test that internal fields never reach public output
+- [x] 8. Revision logic: save, publish, reject, activate, deactivate; seed resources loaded
+- [x] 9. Resource form with services, hours and location picker
+- [x] 10. Resource list, create and edit screens
+- [x] 11. Review queue and review screen with comparison
+- [x] 12. External form, blank and pre-filled by token
+- [x] 13. Test that internal fields never reach public output
 
 ## Phase 2: Digital guide
 
@@ -45,13 +45,13 @@ Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in 
 ## Acceptance criteria (PRD section 8)
 
 - [x] 1. Back office requires sign-in
-- [ ] 2. Resource with two services saved as draft
+- [x] 2. Resource with two services saved as draft
 - [ ] 3. Drafts and pending entries are not public
 - [ ] 4. Validated entry appears without a redeploy
-- [ ] 5. Pending change does not replace published content
-- [ ] 6. External submissions reach the review queue
+- [x] 5. Pending change does not replace published content (checked in the database; recheck on the public sheet in Phase 2)
+- [x] 6. External submissions reach the review queue
 - [ ] 7. Internal notes appear on no public page or PDF
-- [ ] 8. Deactivate and reactivate without data loss
+- [x] 8. Deactivate and reactivate without data loss (checked in the database; recheck on the guide in Phase 2)
 - [ ] 9. Map markers show resource information
 - [ ] 10. List matches the map
 - [ ] 11. Combined service and district filter works

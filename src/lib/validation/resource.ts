@@ -31,16 +31,30 @@ const optionalI18nText = z.preprocess((value) => {
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
 
+/**
+ * One opening period. A closing time earlier than the opening time means the
+ * service closes the next day (a night shelter open 21:00 to 08:00), so only an
+ * identical opening and closing time is rejected.
+ */
 export const hoursInputSchema = z
   .object({
     weekday: z.number().int().min(1).max(7),
     opens: time,
     closes: time,
   })
-  .refine((h) => h.opens < h.closes, {
-    message: "Closing time must be after opening time",
+  .refine((h) => h.opens !== h.closes, {
+    message: "Opening and closing time cannot be the same",
     path: ["closes"],
   });
+
+/**
+ * A web address that is safe to use as a link. z.url() alone accepts
+ * "javascript:" and "data:" addresses, which would run code when clicked.
+ */
+const webUrl = z
+  .url()
+  .max(SHORT)
+  .refine((value) => /^https?:\/\//i.test(value), { message: "Use an address that starts with https://" });
 
 export const serviceInputSchema = z.object({
   /** Slug of a row in service_types. */
@@ -56,7 +70,8 @@ export const serviceInputSchema = z.object({
   petsPolicy: z.enum(petsPolicies).default("unknown"),
 });
 
-export const resourceInputSchema = z.object({
+export const resourceInputSchema = z
+  .object({
   name: z.string().trim().min(1, "Enter the name of the resource").max(SHORT),
   address: z.string().trim().min(1, "Enter the address").max(SHORT),
   postalCode: optionalText(10),
@@ -65,7 +80,7 @@ export const resourceInputSchema = z.object({
   lng: z.number().min(barcelonaBounds.minLng).max(barcelonaBounds.maxLng).optional(),
   phone: optionalText(40),
   email: z.preprocess(emptyToUndefined, z.email().max(SHORT).optional()),
-  website: z.preprocess(emptyToUndefined, z.url().max(SHORT).optional()),
+  website: z.preprocess(emptyToUndefined, webUrl.optional()),
   howToGetThere: optionalI18nText,
   notes: optionalI18nText,
 
@@ -75,7 +90,12 @@ export const resourceInputSchema = z.object({
   contactEmail: z.preprocess(emptyToUndefined, z.email().max(SHORT).optional()),
 
   services: z.array(serviceInputSchema).min(1, "Add at least one service").max(20),
-});
+  })
+  // A position needs both numbers. One without the other cannot be shown on a map.
+  .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
+    message: "Give both latitude and longitude, or neither",
+    path: ["lng"],
+  });
 
 export type HoursInput = z.infer<typeof hoursInputSchema>;
 export type ServiceInput = z.infer<typeof serviceInputSchema>;

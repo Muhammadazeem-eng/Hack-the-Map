@@ -30,12 +30,7 @@ export function pick(text: I18nText | null | undefined, locale: Locale): string 
   return text.es ?? "";
 }
 
-/** Replaces {name} placeholders in a dictionary string. */
-export function format(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key in values ? String(values[key]) : match,
-  );
-}
+export { format } from "@/lib/format";
 
 export const localeNames: Record<Locale, string> = {
   es: "Castellano",
