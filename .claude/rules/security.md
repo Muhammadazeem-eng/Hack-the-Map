@@ -40,7 +40,8 @@
 - The guide stores information about resources, not about the people who use it.
 - No analytics, tracking pixels, advertising scripts or third-party cookies on public pages.
 - The PDF route logs nothing about which filters a person chose.
-- The visitor's position ("show where I am" on the guide map) is asked for only when they press the button, and stays in the browser (`src/lib/my-location.ts`). It is never sent to the server, stored or logged. If they refuse, the guide works without it and shows no error.
+- The visitor's position ("show where I am", or a point they set on the guide map) is asked for only when they press the button, and is kept in the browser (`src/lib/my-location.ts`). If they refuse, the guide works without it and shows no error.
+- The position reaches the server only when the visitor ticks "include my position" for the PDF. It is then rounded to three decimals (about 100 m) in the browser, sent in a POST body (never in the URL, which hosting logs keep), and validated with `parsePrintPosition()` in `src/lib/validation/print-position.ts`. The server never logs, stores or caches it.
 
 ## Secret update links
 
@@ -50,6 +51,7 @@
 ## PDF route
 
 - Built PDFs are cached per language, filters and day, tagged like the guide, so repeated downloads cost nothing.
+- A PDF with the visitor's position is built outside that cache, so the server keeps no record of where anyone was.
 - It needs no sign-in. A per-address request limit belongs in the hosting firewall, not in a table of visitor addresses.
 
 ## Headers
