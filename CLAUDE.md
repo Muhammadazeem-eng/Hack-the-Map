@@ -23,6 +23,8 @@ npm run db:import-excel -- "file.xlsx"   # Jotform export into the review queue,
 - Every server action that changes data calls `requireStaff()` first. The one exception is the external form action, which can only create a `pending` revision.
 - Collect no data about people who use the guide: no analytics, no tracking, no accounts.
 - Arrels' Excel export holds personal data. Never commit it or anything derived from it.
+- No paid services and no service that needs an API key or billing account (Google Maps API, Mapbox, paid geocoders). Plain links to Google Maps are fine. See the development goals in PRD section 1.
+- Ask before adding a dependency. Arrels has no developers to keep up with updates, so prefer what Next.js, Postgres and the browser already provide.
 
 ## Gotchas in this stack
 

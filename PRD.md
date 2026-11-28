@@ -10,6 +10,14 @@ We are building one web application where information is entered once, validated
 
 Wrong information can send a person across the city for nothing. The rule that shapes every design decision: **nothing becomes public until an Arrels staff member validates it, and automation never replaces that step.**
 
+### Development goals
+
+Arrels is an NGO without developers. Every technical choice is judged by what it costs them to keep the guide running.
+
+- **Low maintenance.** Few dependencies, each widely used and stable, so updates are rare and safe. Prefer what Next.js, Postgres and the browser already provide over a new package. Staff do all routine work in the back office; no routine task needs a developer.
+- **No running costs.** Free tiers and open data only. No service that needs an API key, a billing account or usage-based pricing, such as the Google Maps API, Mapbox or a paid geocoder. Plain links to Google Maps on a resource sheet are fine, because they cost nothing. Maps use OpenStreetMap; the PDF map is drawn from our own district outlines.
+- **Known limit.** The on-screen map loads tiles from `tile.openstreetmap.org`. It is free, but under a fair-use policy: attribution is required (it is shown), there is no service guarantee, and heavy traffic can be blocked. A guide of this size stays well within it. If it ever becomes a problem, switch to another free OpenStreetMap-based tile provider; the tile URL is the only change.
+
 ### Background
 
 - Arrels has supported people in Barcelona who live, or have lived, on the street since 1987. It has published the guide for 7 years.
@@ -111,7 +119,7 @@ Database schema, staff authentication, design tokens, translations, seed data.
 | X4 | Every control is usable with a keyboard and has a visible focus ring. Touch targets are at least 44 by 44px. |
 | X5 | Arrels maroon, cardboard tone, logo and the slogan #nadiedurmiendoenlacalle. |
 | X6 | No personal data is collected from people who consult the guide: no accounts, no analytics cookies, no tracking. |
-| X7 | Free or low-cost technology, data that is easy to export, and documentation that lets others continue the project. |
+| X7 | Meets the development goals in section 1: low maintenance and no running costs. Data is easy to export, and documentation lets others continue the project. |
 
 ## 4. How it works
 
