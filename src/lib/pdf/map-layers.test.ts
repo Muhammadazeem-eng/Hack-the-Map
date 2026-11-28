@@ -5,6 +5,7 @@ import {
   detailBounds,
   distanceM,
   mapHeightFor,
+  planDetailMap,
   POINTS_PER_KM,
   labelSpots,
   layerPath,
@@ -184,5 +185,45 @@ describe("detail map", () => {
     expect(mapHeightFor(northSouth, 520, 15, heights)).toBe(470);
     const city = [{ lat: 41.36, lng: 2.1 }, { lat: 41.44, lng: 2.2 }];
     expect(mapHeightFor(city, 520, 15, heights)).toBe(300);
+  });
+});
+
+describe("planDetailMap", () => {
+  type Place = { name: string; lat: number; lng: number; social?: boolean };
+  const place = (name: string, lat: number, lng: number, social = false): Place => ({ name, lat, lng, social });
+  // Real places: three in the Raval, Social Services spread from Sants to Sant Martí.
+  const raval = [place("a", 41.3806, 2.1665), place("b", 41.3795, 2.1705), place("c", 41.3832, 2.169)];
+  const social = [place("SAIER", 41.377961, 2.145049, true), place("CAE", 41.39847, 2.200857, true)];
+
+  it("centres the large map on the visitor's position", () => {
+    const here = { lat: 41.385, lng: 2.17 };
+    const plan = planDetailMap([...raval, ...social], here, 521, 470, 15);
+    expect(plan).not.toBeNull();
+    if (!plan) return;
+    expect((plan.bounds.minLat + plan.bounds.maxLat) / 2).toBeCloseTo(here.lat, 6);
+    expect((plan.bounds.minLng + plan.bounds.maxLng) / 2).toBeCloseTo(here.lng, 6);
+    expect(spanKm(plan.bounds).width).toBeCloseTo(521 / POINTS_PER_KM, 2);
+  });
+
+  it("puts far places, such as Social Services across the city, on the overview instead", () => {
+    const plan = planDetailMap([...raval, ...social], { lat: 41.381, lng: 2.168 }, 521, 470, 15);
+    expect(plan?.inside.map((p) => p.name).sort()).toEqual(["a", "b", "c"]);
+    expect(plan?.outside.map((p) => p.name).sort()).toEqual(["CAE", "SAIER"]);
+  });
+
+  it("without a position, centres on what was asked for, not on the Social Services", () => {
+    const plan = planDetailMap([...social, ...raval], null, 521, 470, 15, (p) => !p.social);
+    expect(plan?.inside.map((p) => p.name).sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("picks the part of the city with the most places", () => {
+    const north = [place("n", 41.437, 2.17)];
+    const plan = planDetailMap([...north, ...raval], null, 521, 470, 15);
+    expect(plan?.inside).toHaveLength(3);
+    expect(plan?.outside.map((p) => p.name)).toEqual(["n"]);
+  });
+
+  it("has nothing to plan without places or a position", () => {
+    expect(planDetailMap([], null, 521, 470, 15)).toBeNull();
   });
 });

@@ -112,6 +112,7 @@
     "legendSocial": "Social services",
     "legendOther": "Other places",
     "legendNote": "The numbers on the map match the list.",
+    "overviewTitle": "Other places",
     "youAreHere": "You are here",
     "resourcesTitle": "Places",
     "daysRange": "{from} to {to}",

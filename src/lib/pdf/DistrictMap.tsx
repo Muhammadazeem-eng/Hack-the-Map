@@ -44,6 +44,13 @@ type Props = {
   bounds?: Bounds;
   /** An area to outline, such as the part shown enlarged elsewhere on the sheet. */
   frame?: Bounds | null;
+  /** Show exactly `bounds` (no margin), so a detail map keeps its fixed scale. */
+  exact?: boolean;
+  /**
+   * A small overview: places, outlines and "you are here", but no names, metro,
+   * landmarks, scale bar or credits (the large map next to it carries those).
+   */
+  simple?: boolean;
 };
 
 /**
@@ -121,6 +128,8 @@ export function DistrictMap({
   zoom = 1,
   bounds: wantedBounds,
   frame: outlined,
+  exact = false,
+  simple = false,
 }: Props) {
   // Everything below is laid out in the designed size and scaled up by the viewBox.
   const width = outerWidth / zoom;
@@ -153,7 +162,10 @@ export function DistrictMap({
         }
       : null;
   const bounds = wantedBounds ?? detail ?? fitted ?? boundsFor(zoom !== 1 ? placed : positions, barcelonaBounds);
-  const projection = createProjection(bounds, width, height, detail ? 0 : fitted && !wantedBounds ? MARGIN : RADIUS + 4);
+  // A detail map, planned here or handed in with `exact`: more names and every station.
+  const detailLike = detail !== null || (wantedBounds !== undefined && exact);
+  const padding = detailLike ? 0 : fitted && !wantedBounds ? MARGIN : RADIUS + 4;
+  const projection = createProjection(bounds, width, height, padding);
   const view = visibleBounds(projection, bounds);
   const km = spanKm(view);
   const toPage = ([lng, lat]: LngLat): Point => projection.project(lat, lng);
@@ -180,7 +192,7 @@ export function DistrictMap({
   // Drawn only when it is on this map (the enlarged window shows only the old town).
   const here = projected && projected.x > 0 && projected.y > 0 && projected.x < width && projected.y < height ? projected : null;
   let hereLabel: { at: Point; box: Box; anchor: "start" | "end" | "middle" } | null = null;
-  if (here) {
+  if (here && !simple) {
     room.add({ x: here.x - 8, y: here.y - 8, width: 16, height: 16 });
     const w = textWidth(youAreHere, 8, true) + 4;
     // Its words are never left out: try further away, and if nothing is free, cover what is there.
@@ -192,7 +204,7 @@ export function DistrictMap({
 
   // District names: at their centre if free, otherwise a little beside it.
   const districtLabels: PlacedText[] = [];
-  for (const district of districts) {
+  for (const district of simple ? [] : districts) {
     const centre = projection.project(district.centroid.lat, district.centroid.lng);
     const text = district.name.toUpperCase();
     const w = textWidth(text, 7, true);
@@ -215,8 +227,8 @@ export function DistrictMap({
   );
   const distanceToPlaces = (point: LngLat) => Math.min(Infinity, ...placed.map((p) => distanceM(point, [p.lng, p.lat])));
   const stationLabels: (PlacedText & { symbol: Point })[] = [];
-  for (const station of [...stationsInView].sort((a, b) => distanceToPlaces(a.point) - distanceToPlaces(b.point))) {
-    if (distanceToPlaces(station.point) > (detail ? 700 : 400) || stationLabels.length >= 8 * room2) break;
+  for (const station of simple ? [] : [...stationsInView].sort((a, b) => distanceToPlaces(a.point) - distanceToPlaces(b.point))) {
+    if (distanceToPlaces(station.point) > (detailLike ? 700 : 400) || stationLabels.length >= 8 * room2) break;
     const text = station.lines.join(" ");
     const p = toPage(station.point);
     room.add({ x: p.x - 5, y: p.y - 5, width: 10, height: 10 });
@@ -227,11 +239,11 @@ export function DistrictMap({
     }
   }
   // Every station only on maps of a few kilometres; on wider maps just those near the places.
-  const showAllStations = detail !== null || km.width / scaleUp <= 4;
+  const showAllStations = !simple && (detailLike || km.width / scaleUp <= 4);
 
   // Well-known places: a star and a short name.
   const landmarkLabels: (PlacedText & { symbol: Point; anchor: "start" | "end" | "middle" })[] = [];
-  for (const landmark of landmarks) {
+  for (const landmark of simple ? [] : landmarks) {
     const [lng, lat] = landmark.point;
     if (lng < view.minLng || lng > view.maxLng || lat < view.minLat || lat > view.maxLat || landmarkLabels.length >= 8 * room2) continue;
     const p = toPage(landmark.point);
@@ -248,7 +260,7 @@ export function DistrictMap({
 
   // Street names: main streets first, then the longest visible ones.
   const roadClasses = roadClassesFor(km.width / scaleUp);
-  const labelledClasses: RoadClass[] = detail ? ["major", "primary", "secondary"] : ["major", "primary"];
+  const labelledClasses: RoadClass[] = detailLike ? ["major", "primary", "secondary"] : ["major", "primary"];
   const namedRoads = basemap.roads
     .filter((r) => r.name && labelledClasses.includes(r.cls))
     .map((r) => {
@@ -259,7 +271,7 @@ export function DistrictMap({
     .filter((r) => r.visible > 1)
     .sort((a, b) => b.rank - a.rank || b.visible - a.visible);
   const roadLabels: RoadLabel[] = [];
-  for (const { name, lines } of namedRoads) {
+  for (const { name, lines } of simple ? [] : namedRoads) {
     if (roadLabels.length >= 6 * room2) break;
     const label = roadLabel(name, lines, 5.5, frame);
     if (label && room.claim(label.box)) roadLabels.push(label);
@@ -267,7 +279,7 @@ export function DistrictMap({
 
   // Neighbouring towns: grey, only where their name has room.
   const townLabels: { text: string; at: Point }[] = [];
-  for (const town of basemap.towns) {
+  for (const town of simple ? [] : basemap.towns) {
     if (town.name === "Barcelona") continue;
     const w = textWidth(town.name, 6.5);
     for (const { point, room: space } of labelSpots(town.rings.map((ring) => ring.map(toPage)), frame, 16)) {
@@ -325,7 +337,8 @@ export function DistrictMap({
           strokeDasharray="2 1.5"
         />
 
-        {ROAD_ORDER.filter((cls) => roadClasses.includes(cls)).map((cls) => (
+        {/* The small overview shows no streets or metro: at that size they only blur the places. */}
+        {ROAD_ORDER.filter((cls) => !simple && roadClasses.includes(cls)).map((cls) => (
           <Path
             key={cls}
             d={layerPath(basemap.roads.filter((r) => r.cls === cls).flatMap((r) => r.lines), projection, view, false)}
@@ -337,7 +350,7 @@ export function DistrictMap({
           />
         ))}
 
-        {basemap.metro.lines.map((metro) => (
+        {(simple ? [] : basemap.metro.lines).map((metro) => (
           <Path
             key={metro.ref}
             d={layerPath(metro.paths, projection, view, false)}
@@ -487,15 +500,19 @@ export function DistrictMap({
           </G>
         ) : null}
 
-        <Rect x={4} y={height - 13} width={bar.points + 24} height={10} fill={COLOURS.halo} fillOpacity={0.85} />
-        <Rect x={7} y={height - 9} width={bar.points} height={2.5} fill={INK} />
-        <Text x={bar.points + 10} y={height - 6} fill={INK} style={{ fontSize: 5.5, fontFamily: FONT }}>
-          {bar.label}
-        </Text>
-        <Rect x={width - credit.width} y={height - credit.height} width={credit.width} height={credit.height} fill={COLOURS.halo} fillOpacity={0.85} />
-        <Text x={width - 4} y={height - 3} textAnchor="end" fill={COLOURS.label} style={{ fontSize: 5, fontFamily: FONT }}>
-          {CREDIT}
-        </Text>
+        {simple ? null : (
+          <>
+            <Rect x={4} y={height - 13} width={bar.points + 24} height={10} fill={COLOURS.halo} fillOpacity={0.85} />
+            <Rect x={7} y={height - 9} width={bar.points} height={2.5} fill={INK} />
+            <Text x={bar.points + 10} y={height - 6} fill={INK} style={{ fontSize: 5.5, fontFamily: FONT }}>
+              {bar.label}
+            </Text>
+            <Rect x={width - credit.width} y={height - credit.height} width={credit.width} height={credit.height} fill={COLOURS.halo} fillOpacity={0.85} />
+            <Text x={width - 4} y={height - 3} textAnchor="end" fill={COLOURS.label} style={{ fontSize: 5, fontFamily: FONT }}>
+              {CREDIT}
+            </Text>
+          </>
+        )}
       </G>
       <Rect x={0} y={0} width={width} height={height} fill="none" stroke={COLOURS.district} strokeWidth={0.6} />
     </Svg>

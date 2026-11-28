@@ -9,7 +9,8 @@ import { closesNextDay, formatTime, groupHours } from "@/lib/guide/hours";
 import type { PublicService, ServiceTypeInfo } from "@/lib/guide/public-resource";
 import { format, localeTags, pick, type Dictionary, type Locale } from "@/lib/i18n";
 import { a4MapHeight, MAP_WIDTH } from "@/lib/pdf/map-size";
-import { PrintMap, type StreetMap } from "@/lib/pdf/PrintMap";
+import { A4Map } from "@/lib/pdf/A4Map";
+import type { StreetMap } from "@/lib/pdf/PrintMap";
 import { styles } from "@/lib/pdf/styles";
 import type { PrintPosition } from "@/lib/validation/print-position";
 
@@ -229,13 +230,14 @@ export function GuideDocument({
 
         <Text style={styles.sectionTitle} minPresenceAhead={90}>{pdf.mapTitle}</Text>
         <View style={styles.mapFrame}>
-          <PrintMap
+          <A4Map
             items={items}
             width={MAP_WIDTH}
             height={streetMap ? streetMap.view.height : a4MapHeight(items, position)}
             streetMap={streetMap}
             position={position}
             youAreHere={pdf.youAreHere}
+            overviewTitle={pdf.overviewTitle}
           />
         </View>
         <View style={styles.legend}>

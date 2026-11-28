@@ -268,3 +268,63 @@ export function mapHeightFor(
   if (detailBounds(positions, width, heights.tall, margin)) return heights.tall;
   return positions.length > 25 ? heights.tall : heights.short;
 }
+
+export type DetailPlan<T> = {
+  /** Area of the large map, at DETAIL_SCALE. */
+  bounds: Bounds;
+  /** Places on the large map. */
+  inside: T[];
+  /** Places too far away for it; they go on the small overview map. */
+  outside: T[];
+};
+
+/**
+ * Plans the A4 map: a large map at DETAIL_SCALE plus, when needed, a small
+ * map of the whole city for the places that do not fit on it.
+ *
+ * The large map is centred on the visitor's position when there is one.
+ * Otherwise on the part of the city with the most `preferred` places (what the
+ * person asked for, not the Social Services that every selection includes).
+ * A place counts as inside when it is at least `margin` points from the edge.
+ */
+export function planDetailMap<T extends { lat: number; lng: number }>(
+  places: T[],
+  focus: { lat: number; lng: number } | null,
+  width: number,
+  height: number,
+  margin: number,
+  preferred: (place: T) => boolean = () => true,
+): DetailPlan<T> | null {
+  const frameAround = (lat: number, lng: number): Bounds => {
+    const halfLat = height / POINTS_PER_KM / KM_PER_DEG_LAT / 2;
+    const halfLng = width / POINTS_PER_KM / kmPerDegLng(lat) / 2;
+    return { minLat: lat - halfLat, maxLat: lat + halfLat, minLng: lng - halfLng, maxLng: lng + halfLng };
+  };
+  const inner = (b: Bounds): Bounds => {
+    const dLat = margin / POINTS_PER_KM / KM_PER_DEG_LAT;
+    const dLng = margin / POINTS_PER_KM / kmPerDegLng((b.minLat + b.maxLat) / 2);
+    return { minLat: b.minLat + dLat, maxLat: b.maxLat - dLat, minLng: b.minLng + dLng, maxLng: b.maxLng - dLng };
+  };
+  const contains = (b: Bounds, p: { lat: number; lng: number }) =>
+    p.lat >= b.minLat && p.lat <= b.maxLat && p.lng >= b.minLng && p.lng <= b.maxLng;
+  const split = (bounds: Bounds): DetailPlan<T> => {
+    const area = inner(bounds);
+    return { bounds, inside: places.filter((p) => contains(area, p)), outside: places.filter((p) => !contains(area, p)) };
+  };
+
+  if (focus) return split(frameAround(focus.lat, focus.lng));
+  if (places.length === 0) return null;
+
+  // Try a map centred on each place; keep the one that holds the most of what was asked for.
+  const wanted = places.some(preferred) ? places.filter(preferred) : places;
+  let best: T[] = [];
+  for (const centre of wanted) {
+    const area = inner(frameAround(centre.lat, centre.lng));
+    const held = wanted.filter((p) => contains(area, p));
+    if (held.length > best.length) best = held;
+  }
+  // Centre on the places it holds, so they sit in the middle rather than at an edge.
+  const lat = (Math.min(...best.map((p) => p.lat)) + Math.max(...best.map((p) => p.lat))) / 2;
+  const lng = (Math.min(...best.map((p) => p.lng)) + Math.max(...best.map((p) => p.lng))) / 2;
+  return split(frameAround(lat, lng));
+}

@@ -1,5 +1,4 @@
 import type { NumberedResource } from "@/lib/guide/filters";
-import { mapHeightFor } from "@/lib/pdf/map-layers";
 import type { PrintPosition } from "@/lib/validation/print-position";
 
 /** A4 is 595pt wide; the page has 36pt margins and the map frame a 1pt border. */
@@ -16,16 +15,11 @@ export function markerRadius(places: number): number {
 }
 
 /**
- * Height of the map on an A4 page: short when the places (and "you are here")
- * fit on a detail map at a fixed scale, tall when they only fit on a tall one,
- * otherwise as for a city map.
+ * Height of the map on an A4 page. The detail map (see A4Map) is always the
+ * tall one: centred on the person or on the places, it shows about 2.3 by 2 km,
+ * a walk of around half an hour. Only an empty selection gets the short map.
  */
 export function a4MapHeight(items: NumberedResource[], position?: PrintPosition | null): number {
-  const positions = [
-    ...items.flatMap(({ resource }) =>
-      resource.lat === null || resource.lng === null ? [] : [{ lat: resource.lat, lng: resource.lng }],
-    ),
-    ...(position ? [position] : []),
-  ];
-  return mapHeightFor(positions, MAP_WIDTH, markerRadius(items.length) + 8, { short: 300, tall: 470 });
+  const located = items.some(({ resource }) => resource.lat !== null && resource.lng !== null);
+  return located || position ? 470 : 300;
 }
