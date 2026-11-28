@@ -206,7 +206,10 @@
     "pro2Link": "Open the form",
     "pro3Title": "Do you know someone living on the street?",
     "pro3Text": "What to do, how to help and who to call. We explain it on the Arrels website.",
-    "pro3Link": "Learn how to help"
+    "pro3Link": "Learn how to help",
+    "qrTitle": "Try it on your phone",
+    "qrText": "Scan the code with your camera to open the guide.",
+    "qrAlt": "Try it on your phone"
   },
   "weekdaysShort": {
     "1": "Mon",
