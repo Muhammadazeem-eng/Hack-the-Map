@@ -2,6 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from "react-leaflet";
+import { useActive } from "@/lib/use-active";
 
 type Props = {
   position: { lat: number; lng: number } | null;
@@ -21,6 +22,9 @@ function ClickHandler({ onPick }: { onPick: Props["onPick"] }) {
 
 /** A small map for choosing where a resource is. The coordinate inputs do the same job by keyboard. */
 export default function LocationMap({ position, onPick }: Props) {
+  const active = useActive();
+  if (!active) return <div className="h-72 w-full rounded-xl border-2 border-border bg-surface" />;
+
   return (
     <MapContainer
       center={position ? [position.lat, position.lng] : BARCELONA}

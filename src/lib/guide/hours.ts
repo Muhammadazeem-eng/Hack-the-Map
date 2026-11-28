@@ -1,0 +1,50 @@
+import type { PublicHours } from "@/lib/guide/public-resource";
+
+/** "09:00" becomes "9:00", the way times are written on the printed guide. */
+export function formatTime(time: string): string {
+  return time.replace(/^0(\d)/, "$1");
+}
+
+/** A closing time earlier than the opening time means the next day. */
+export function closesNextDay(hours: PublicHours): boolean {
+  return hours.closes < hours.opens;
+}
+
+export type DayHours = { weekday: number; periods: PublicHours[] };
+
+/** Every day of the week in order, each with its opening periods (possibly none). */
+export function hoursByDay(hours: PublicHours[]): DayHours[] {
+  return [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+    weekday,
+    periods: hours.filter((hour) => hour.weekday === weekday).sort((a, b) => a.opens.localeCompare(b.opens)),
+  }));
+}
+
+export type HoursGroup = { from: number; to: number; periods: PublicHours[] };
+
+/**
+ * Consecutive days with the same hours as one line ("Monday to Friday"), which
+ * is shorter to read and takes less space in print.
+ */
+export function groupHours(hours: PublicHours[]): HoursGroup[] {
+  const groups: HoursGroup[] = [];
+  const signature = (periods: PublicHours[]) => periods.map((p) => `${p.opens}-${p.closes}`).join(",");
+  for (const day of hoursByDay(hours)) {
+    const last = groups[groups.length - 1];
+    if (last && last.to === day.weekday - 1 && signature(last.periods) === signature(day.periods)) {
+      last.to = day.weekday;
+    } else {
+      groups.push({ from: day.weekday, to: day.weekday, periods: day.periods });
+    }
+  }
+  return groups;
+}
+
+/** A link that opens the place in Google Maps. */
+export function googleMapsUrl(resource: { name: string; address: string; lat: number | null; lng: number | null }): string {
+  const query =
+    resource.lat !== null && resource.lng !== null
+      ? `${resource.lat},${resource.lng}`
+      : `${resource.address}, Barcelona`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}

@@ -11,7 +11,6 @@
   },
   "guide": {
     "heading": "Què necessites?",
-    "comingSoon": "La guia s'està preparant.",
     "filtersServices": "Tipus de servei",
     "filtersDistricts": "Districte",
     "clearFilters": "Treure filtres",
@@ -20,14 +19,26 @@
     "results": "{count} recursos",
     "noResults": "No hi ha recursos amb aquests filtres.",
     "socialServices": "Serveis socials",
-    "socialServicesNote": "Aquests serveis es mostren sempre.",
+    "socialServicesNote": "Es mostren sempre, triïs el que triïs.",
     "download": "Descarregar per imprimir",
     "seeDetails": "Veure fitxa",
-    "chooseService": "Tria el que necessites",
     "noReferral": "Sense derivació",
     "free": "Accés directe",
     "districtsCount": "10 districtes de Barcelona",
-    "validated": "Informació validada"
+    "validated": "Informació validada",
+    "filtersHeading": "Filtrar la guia",
+    "selected": "seleccionat",
+    "resultsOne": "1 recurs",
+    "resultsHeading": "Recursos",
+    "mapHeading": "Mapa de recursos",
+    "showList": "Veure la llista",
+    "showMap": "Veure el mapa",
+    "mapNumber": "Número {n} al mapa",
+    "noPosition": "Sense posició al mapa",
+    "allShown": "Sense filtres: es mostren tots els recursos.",
+    "downloadAll": "Descarregar la guia completa",
+    "downloadSelection": "Descarregar aquesta selecció",
+    "downloadHint": "Document PDF per imprimir."
   },
   "resource": {
     "address": "Adreça",
@@ -52,7 +63,13 @@
     "notes": "Notes",
     "lastReviewed": "Informació revisada el {date}",
     "notFound": "No hem trobat aquest recurs.",
-    "backToGuide": "Tornar a la guia"
+    "backToGuide": "Tornar a la guia",
+    "district": "Districte",
+    "nextDay": "de l'endemà",
+    "appointment": "Cita prèvia",
+    "checkHours": "Confirma l'horari abans d'anar-hi.",
+    "call": "Trucar al {phone}",
+    "pageTitle": "Fitxa del recurs"
   },
   "weekdays": {
     "1": "Dilluns",

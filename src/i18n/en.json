@@ -11,7 +11,6 @@
   },
   "guide": {
     "heading": "What do you need?",
-    "comingSoon": "The guide is being prepared.",
     "filtersServices": "Type of service",
     "filtersDistricts": "District",
     "clearFilters": "Clear filters",
@@ -20,14 +19,26 @@
     "results": "{count} places",
     "noResults": "No places match these filters.",
     "socialServices": "Social services",
-    "socialServicesNote": "These services are always shown.",
+    "socialServicesNote": "Always shown, whatever you choose.",
     "download": "Download to print",
     "seeDetails": "See details",
-    "chooseService": "Choose what you need",
     "noReferral": "No referral needed",
     "free": "Walk in directly",
     "districtsCount": "10 districts of Barcelona",
-    "validated": "Checked information"
+    "validated": "Checked information",
+    "filtersHeading": "Filter the guide",
+    "selected": "selected",
+    "resultsOne": "1 place",
+    "resultsHeading": "Places",
+    "mapHeading": "Map of places",
+    "showList": "See the list",
+    "showMap": "See the map",
+    "mapNumber": "Number {n} on the map",
+    "noPosition": "No position on the map",
+    "allShown": "No filters: every place is shown.",
+    "downloadAll": "Download the full guide",
+    "downloadSelection": "Download this selection",
+    "downloadHint": "PDF document to print."
   },
   "resource": {
     "address": "Address",
@@ -52,7 +63,13 @@
     "notes": "Notes",
     "lastReviewed": "Information checked on {date}",
     "notFound": "We could not find this place.",
-    "backToGuide": "Back to the guide"
+    "backToGuide": "Back to the guide",
+    "district": "District",
+    "nextDay": "the next day",
+    "appointment": "Booking",
+    "checkHours": "Check the opening hours before you go.",
+    "call": "Call {phone}",
+    "pageTitle": "Place details"
   },
   "weekdays": {
     "1": "Monday",

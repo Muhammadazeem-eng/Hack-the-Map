@@ -141,7 +141,9 @@ Activating or deactivating a resource or service is a flag on the live row. It i
 
 Filter state lives in the URL, for example `/es?types=shower,luggage-storage&districts=ciutat-vella,sant-marti&view=list`. That makes any selection shareable as a link and lets the PDF route accept the same parameters.
 
-`getGuide(filters)` returns two lists: `matches` (resources that fit the filters) and `socialServices` (every published resource with a service whose type has `always_visible = true`). The list view, the map and the PDF each render both lists, so F5 and P5 hold in one place.
+`getGuide(filters)` returns two lists: `socialServices` (every published resource with a service whose type has `always_visible = true`) and `matches` (the other resources that fit the filters). A resource is never in both. `numberGuide()` gives them one shared numbering, Social Services first, which the list, the map and the PDF all use. The filtering itself is the pure function `filterGuide()` in `src/lib/guide/filters.ts`.
+
+Filters are plain links, not buttons with JavaScript, so they work on weak phones, can be shared and need no client code.
 
 ### Print map
 
@@ -275,7 +277,7 @@ The brief lists these as additional features. The data model leaves room for eac
 13. The sheet shows all nine items listed in F6. Opening hours are shown per service.
 14. The guide works at 375px width with no horizontal scrolling. Every control is reachable by keyboard with a visible focus ring.
 15. Switching language changes the interface and any translated content. Untranslated content appears in Spanish.
-16. The guide page loads inside an `<iframe>` on another origin.
+16. The guide page loads inside an `<iframe>` on arrelsfundacio.org and on any site listed in `EMBED_ALLOWED_ORIGINS`. Other sites, and every `/admin` page, are refused.
 
 **Phase 3**
 

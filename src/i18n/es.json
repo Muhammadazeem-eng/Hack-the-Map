@@ -11,7 +11,6 @@
   },
   "guide": {
     "heading": "¿Qué necesitas?",
-    "comingSoon": "La guía se está preparando.",
     "filtersServices": "Tipo de servicio",
     "filtersDistricts": "Distrito",
     "clearFilters": "Quitar filtros",
@@ -20,14 +19,26 @@
     "results": "{count} recursos",
     "noResults": "No hay recursos con estos filtros.",
     "socialServices": "Servicios sociales",
-    "socialServicesNote": "Estos servicios se muestran siempre.",
+    "socialServicesNote": "Se muestran siempre, elijas lo que elijas.",
     "download": "Descargar para imprimir",
     "seeDetails": "Ver ficha",
-    "chooseService": "Elige lo que necesitas",
     "noReferral": "Sin derivación",
     "free": "Acceso directo",
     "districtsCount": "10 distritos de Barcelona",
-    "validated": "Información validada"
+    "validated": "Información validada",
+    "filtersHeading": "Filtrar la guía",
+    "selected": "seleccionado",
+    "resultsOne": "1 recurso",
+    "resultsHeading": "Recursos",
+    "mapHeading": "Mapa de recursos",
+    "showList": "Ver la lista",
+    "showMap": "Ver el mapa",
+    "mapNumber": "Número {n} en el mapa",
+    "noPosition": "Sin posición en el mapa",
+    "allShown": "Sin filtros: se muestran todos los recursos.",
+    "downloadAll": "Descargar la guía completa",
+    "downloadSelection": "Descargar esta selección",
+    "downloadHint": "Documento PDF para imprimir."
   },
   "resource": {
     "address": "Dirección",
@@ -52,7 +63,13 @@
     "notes": "Notas",
     "lastReviewed": "Información revisada el {date}",
     "notFound": "No hemos encontrado este recurso.",
-    "backToGuide": "Volver a la guía"
+    "backToGuide": "Volver a la guía",
+    "district": "Distrito",
+    "nextDay": "del día siguiente",
+    "appointment": "Cita previa",
+    "checkHours": "Confirma el horario antes de ir.",
+    "call": "Llamar al {phone}",
+    "pageTitle": "Ficha del recurso"
   },
   "weekdays": {
     "1": "Lunes",
