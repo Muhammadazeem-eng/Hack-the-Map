@@ -21,7 +21,7 @@ export function SiteHeader({ locale, dictionary }: Props) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
         <Link href={`/${locale}`} className="group flex min-h-11 flex-col justify-center sm:flex-row sm:items-center sm:gap-3">
           {hasLogo ? (
-            <Image src={LOGO_PATH} alt={site.organisation} width={120} height={48} priority />
+            <Image src={LOGO_PATH} alt={site.organisation} width={1134} height={624} className="h-12 w-auto" priority />
           ) : (
             <span className="text-lg font-bold leading-tight tracking-tight text-foreground sm:text-xl">{site.organisation}</span>
           )}
