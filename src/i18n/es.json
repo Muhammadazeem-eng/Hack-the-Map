@@ -206,7 +206,10 @@
     "pro2Link": "Abrir el formulario",
     "pro3Title": "¿Conoces a alguien en la calle?",
     "pro3Text": "Qué hacer, cómo acompañar y a quién llamar. Te lo explicamos en la web de Arrels.",
-    "pro3Link": "Saber cómo ayudar"
+    "pro3Link": "Saber cómo ayudar",
+    "qrTitle": "Pruébala en tu móvil",
+    "qrText": "Escanea el código con la cámara para abrir la guía.",
+    "qrAlt": "Pruébala en tu móvil"
   },
   "weekdaysShort": {
     "1": "L",

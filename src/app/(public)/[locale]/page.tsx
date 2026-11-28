@@ -10,6 +10,8 @@ import { formatDate } from "@/lib/dates";
 import { googleMapsUrl, hoursSummary } from "@/lib/guide/hours";
 import { getGuideOverview } from "@/lib/guide/queries";
 import { format, getDictionary, isLocale, localeTags, pick } from "@/lib/i18n";
+import { qrShape } from "@/lib/qr";
+import { siteUrl } from "@/lib/site-url";
 
 /** Where people who want to help someone living on the street are sent: Arrels' own page. */
 const HOW_TO_HELP_URL = "https://www.arrelsfundacio.org/es/colaborar/localizador/";
@@ -23,6 +25,11 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
   const dictionary = await getDictionary(locale);
   const { site, landing, guide, weekdaysShort } = dictionary;
   const overview = await getGuideOverview();
+
+  // On a large screen, a code to carry the guide over to a phone. Built here, from our own address only.
+  const origin = siteUrl();
+  const qr = origin ? qrShape(`${origin}/${locale}`) : null;
+  const QUIET = 4;
 
   const stats = [
     { value: overview.resourceCount, label: landing.statResources },
@@ -62,6 +69,23 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
                 <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-success" />
                 {format(landing.validated, { date: formatDate(new Date(overview.lastReviewedAt), localeTags[locale]) })}
               </p>
+            ) : null}
+            {qr ? (
+              <div className="hidden items-center gap-4 rounded-xl border-2 border-ink bg-card p-3 lg:flex">
+                <svg
+                  role="img"
+                  aria-label={landing.qrAlt}
+                  viewBox={`${-QUIET} ${-QUIET} ${qr.size + QUIET * 2} ${qr.size + QUIET * 2}`}
+                  className="size-28 shrink-0 bg-card fill-ink"
+                  shapeRendering="crispEdges"
+                >
+                  <path d={qr.path} />
+                </svg>
+                <div>
+                  <p className="font-heading text-xl font-bold">{landing.qrTitle}</p>
+                  <p className="text-muted-foreground">{landing.qrText}</p>
+                </div>
+              </div>
             ) : null}
           </div>
 

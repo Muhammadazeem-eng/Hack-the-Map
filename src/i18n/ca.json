@@ -206,7 +206,10 @@
     "pro2Link": "Obrir el formulari",
     "pro3Title": "Coneixes algú que viu al carrer?",
     "pro3Text": "Què fer, com acompanyar i a qui trucar. T'ho expliquem al web d'Arrels.",
-    "pro3Link": "Saber com ajudar"
+    "pro3Link": "Saber com ajudar",
+    "qrTitle": "Prova-la al mòbil",
+    "qrText": "Escaneja el codi amb la càmera per obrir la guia.",
+    "qrAlt": "Prova-la al mòbil"
   },
   "weekdaysShort": {
     "1": "Dl",
