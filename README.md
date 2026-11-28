@@ -163,10 +163,15 @@ Not required for the MVP, but the design should leave room for them.
 | Framework | Next.js 16 (App Router) with React 19 |
 | Language | TypeScript |
 | Styling | Tailwind CSS 4 |
-| Database | Neon (serverless Postgres) |
-| Linting | ESLint |
+| Database | Neon (serverless Postgres) with Drizzle ORM and `pg` |
+| Validation | Zod |
+| Map | Leaflet with `react-leaflet` and OpenStreetMap tiles |
+| PDF | `@react-pdf/renderer` |
+| Staff sign-in | Email and password: `bcryptjs` hashes and a signed `jose` session cookie |
+| Icons | `lucide-react` |
+| Tests and linting | Vitest and ESLint |
 
-Planned additions, installed during the build: Drizzle ORM, Zod, Leaflet with OpenStreetMap, `@react-pdf/renderer`, and email and password sign-in for staff.
+No paid services and no API keys: see the development goals in [PRD.md](PRD.md) section 1.
 
 ## Project documents
 
@@ -175,6 +180,7 @@ Planned additions, installed during the build: Drizzle ORM, Zod, Leaflet with Op
 | [PRD.md](PRD.md) | The spec: requirements, data model, interfaces, what is out of scope, acceptance criteria and the end-to-end check |
 | [PLAN.md](PLAN.md) | Numbered implementation tasks by phase, with the files each one touches |
 | [TASKS.md](TASKS.md) | Checklist to tick off during the build |
+| [BACKLOG.md](BACKLOG.md) | Ideas for after the MVP |
 | [design-system/hack-the-map/MASTER.md](design-system/hack-the-map/MASTER.md) | Colours, typography, components and accessibility rules |
 | [CLAUDE.md](CLAUDE.md) | Instructions Claude Code reads every session |
 | [.claude/](.claude/) | Rules, review agents and skills for Claude Code |
@@ -191,10 +197,36 @@ npm i -g neon@latest
 neon login
 neon link        # choose the team's Neon project
 neon env pull    # writes the connection strings into .env.local
+```
+
+Then check that `.env.local` also has the values below. [.env.example](.env.example) lists every variable; add any that are missing by hand.
+
+| Variable | Needed for |
+| --- | --- |
+| `SESSION_SECRET` | Staff sign-in and the external form. At least 32 characters; generate one with `openssl rand -base64 32`. |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Only for `npm run db:seed`, which creates this staff account. The password needs at least 12 characters. |
+| `EMBED_ALLOWED_ORIGINS`, `SITE_URL` | Optional. See the comments in `.env.example`. |
+
+The team's shared Neon branch already has the schema and the demo data. On a new, empty branch, load them first:
+
+```bash
+npm run db:push    # create the tables
+npm run db:seed    # service types, the staff account and the demo resources
+```
+
+`npm run db:seed` reads the shared seed file `seed-data/arrels-seed-resources.json` when it is present (it is handed out within the team and not in git), and the built-in demo data in `src/db/seed-data.ts` otherwise.
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Then open http://localhost:3000. To confirm the database is reachable, open http://localhost:3000/api/health; it should return `{"ok":true,...}`.
+| Address | What it is |
+| --- | --- |
+| http://localhost:3000 | Public guide (redirects to `/es`) |
+| http://localhost:3000/admin/login | Back office; sign in with the seed staff account |
+| http://localhost:3000/api/health | Database check; returns `{"ok":true,...}` |
 
 `.env.local` is ignored by git; never commit real credentials. You need access to the team's Neon project before `neon link` will list it.
 
@@ -208,15 +240,23 @@ Then open http://localhost:3000. To confirm the database is reachable, open http
 | `npm run lint` | Run ESLint |
 | `npm run test` | Run the unit tests |
 | `npm run db:push` | Apply the database schema to Neon |
+| `npm run db:studio` | Browse the database in Drizzle Studio |
 | `npm run db:seed` | Load service types, the first staff account and demo resources |
 | `npm run db:import-excel -- "file.xlsx"` | Load the Jotform Excel export into the review queue as pending entries |
 
 ## Project structure
 
 ```
-src/app/        Next.js App Router pages and layouts
-public/         Static assets
-.env.example    Template for environment variables
+src/app/          Pages and layouts: (public) guide, (admin) back office, api/ routes
+src/components/   UI components; guide/ and admin/ hold the parts of each side
+src/lib/          Logic and data access: revisions, guide queries, auth, validation, PDF
+src/db/           Drizzle schema, connection and seed script
+src/data/         Fixed reference data: districts, service types
+src/i18n/         Translations (es, ca, en)
+src/proxy.ts      Middleware: locale redirect and back office protection
+scripts/          One-off scripts, such as the Jotform Excel import
+public/           Static assets, including the Arrels logo in brand/
+.env.example      Template for environment variables
 ```
 
 ## References
