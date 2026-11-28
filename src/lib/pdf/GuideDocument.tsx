@@ -205,6 +205,7 @@ export function GuideDocument({
     const type = serviceTypes.find((item) => item.slug === slug);
     return type ? pick(type.name, locale) : slug;
   });
+<<<<<<< Updated upstream
   const needNames = allNeeds.filter((need) => filters.needs?.includes(need.slug)).map((need) => pick(need.name, locale));
   const chosen = filters.only?.length ? matches.map((item) => item.resource.name) : [];
   const filterText = [
@@ -216,6 +217,13 @@ export function GuideDocument({
   ]
     .filter(Boolean)
     .join(" · ");
+||||||| Stash base
+  const filterText = [typeNames.join(", "), filters.districts.map(districtName).join(", ")].filter(Boolean).join(" · ");
+=======
+  // Only service types narrow the guide; selected districts set the starting point of the map.
+  const filterText = typeNames.join(", ");
+  const centredOn = filters.districts.map(districtName).join(", ");
+>>>>>>> Stashed changes
   const personalised = hasFilters(filters);
 
   return (
@@ -235,6 +243,7 @@ export function GuideDocument({
         <View style={styles.meta}>
           <Text style={styles.metaStrong}>{personalised ? pdf.selection : pdf.complete}</Text>
           {personalised ? <Text>{format(pdf.filters, { filters: filterText })}</Text> : null}
+          {centredOn ? <Text>{format(pdf.centredOn, { districts: centredOn })}</Text> : null}
           <Text>{format(pdf.generated, { date })}</Text>
         </View>
         <Text style={styles.notice}>{site.directAccess}</Text>

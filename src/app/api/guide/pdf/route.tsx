@@ -112,8 +112,10 @@ async function respond(request: Request, fields: PdfFields, position: PrintPosit
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
 
   // The whole guide goes on the large sheet. A selection is short, so it stays on A4,
-  // which an office printer can handle.
-  const layout: Layout = !hasFilters(filters) && fields.layout !== "a4" ? "sheet" : "a4";
+  // which an office printer can handle. So does a guide with a starting point (the
+  // visitor's position or the centre of the chosen districts): its map is the
+  // detail map around that point, which only the A4 layout draws.
+  const layout: Layout = !hasFilters(filters) && !position && fields.layout !== "a4" ? "sheet" : "a4";
 
   const dictionary = await getDictionary(locale);
   let pdf: Buffer;

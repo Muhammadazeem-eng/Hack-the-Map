@@ -30,7 +30,7 @@ type Props = {
   height: number;
   /** Where the visitor is, when they chose to include it. Never stored or logged. */
   position?: PrintPosition | null;
-  /** Text next to the position marker, in the reader's language ("Estás aquí"). */
+  /** Text next to the starting-point marker, in the reader's language ("Punto de partida"). */
   youAreHere?: string;
   /** Marker size. By default it depends on how crowded the map is. */
   radius?: number;
@@ -123,7 +123,7 @@ export function DistrictMap({
   width: outerWidth,
   height: outerHeight,
   position,
-  youAreHere = "Estás aquí",
+  youAreHere = "Punto de partida",
   radius,
   zoom = 1,
   bounds: wantedBounds,
