@@ -1,6 +1,6 @@
 # TASKS
 
-Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in the plan is true. Numbers match the plan.
+Checklist for [PLAN.md](PLAN.md). Tick a task only when its "Done when" line in the plan is true. Numbers match the plan. Ideas for later go in [BACKLOG.md](BACKLOG.md).
 
 ## Phase 0: Foundation
 

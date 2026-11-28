@@ -1,6 +1,6 @@
 # Hack the Map: Arrels street guide
 
-One app with three connected parts: a staff back office, a public guide with a map, and PDF generation. Spec: @PRD.md. Work order: PLAN.md. Progress: TASKS.md, tick tasks as they are finished.
+One app with three connected parts: a staff back office, a public guide with a map, and PDF generation. Spec: @PRD.md. Work order: PLAN.md. Progress: TASKS.md, tick tasks as they are finished. Ideas for after the MVP go in BACKLOG.md, not in TASKS.md.
 
 ## Commands
 
