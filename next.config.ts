@@ -11,11 +11,32 @@ const embedOrigins = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Do not announce which framework runs the site.
+  poweredByHeader: false,
   partialPrefetching: true,
   // These packages must run as plain Node modules, not be bundled.
   serverExternalPackages: ["@react-pdf/renderer", "pg"],
+  // The PDF route reads these files from disk, so they must ship with it when deployed.
+  outputFileTracingIncludes: {
+    "/api/guide/pdf": ["./public/fonts/*.ttf", "./public/brand/arrels-logo.png"],
+  },
   async headers() {
     return [
+      {
+        source: "/:path*",
+        headers: [
+          // Browsers must not guess a different content type than the one sent.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Other sites learn only our domain, never the page a visitor came from.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
+      {
+        // Pages opened from a secret link must never pass that link on to another site.
+        source: "/:locale/submit/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
       {
         // The public guide can be embedded in the sites listed above.
         source: "/((?!admin).*)",

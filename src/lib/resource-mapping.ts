@@ -127,5 +127,11 @@ export function inputToServiceRows(
 
 /** Removes the fields an outside organisation may never set or see. */
 export function stripInternalFields(input: ResourceInput): ResourceInput {
-  return { ...input, internalNotes: undefined, contactPerson: undefined, contactEmail: undefined };
+  // The keys are left out entirely, not set to undefined, so even their names
+  // do not travel to the browser of someone outside Arrels.
+  const { internalNotes: _notes, contactPerson: _person, contactEmail: _email, ...rest } = input;
+  void _notes;
+  void _person;
+  void _email;
+  return rest;
 }

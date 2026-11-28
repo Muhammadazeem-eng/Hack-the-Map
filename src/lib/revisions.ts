@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { resources, revisions, serviceHours, services, serviceTypes } from "@/db/schema";
 import {
@@ -240,6 +240,26 @@ export async function rejectRevision(revisionId: string, staffId: string, note: 
       updatedAt: now,
     })
     .where(eq(revisions.id, revisionId));
+}
+
+/** How many submissions from outside are still waiting for review. */
+export async function countOpenExternalRevisions(): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(revisions)
+    .where(and(eq(revisions.source, "external"), eq(revisions.status, "pending")));
+  return row?.n ?? 0;
+}
+
+/**
+ * Replaces a resource's secret update link. The old link stops working at once.
+ * Use it when a link may have reached someone it should not have.
+ */
+export async function regenerateEditToken(resourceId: string): Promise<void> {
+  await db
+    .update(resources)
+    .set({ editToken: randomBytes(24).toString("base64url"), updatedAt: new Date() })
+    .where(eq(resources.id, resourceId));
 }
 
 /** Hides or shows a whole resource without deleting anything. */

@@ -63,14 +63,24 @@ export async function getSession(): Promise<Session | null> {
   const token = store.get(COOKIE_NAME)?.value;
   if (!token) return null;
 
+  let staffId: string;
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
-    if (typeof payload.sub !== "string" || typeof payload.name !== "string") return null;
-    return { staffId: payload.sub, name: payload.name };
+    if (typeof payload.sub !== "string") return null;
+    staffId = payload.sub;
   } catch {
     // Expired, tampered with, or signed with an old secret.
     return null;
   }
+
+  // The account is read on every request, so removing a staff member closes
+  // their session at once instead of when the cookie expires.
+  const [user] = await db
+    .select({ id: staffUsers.id, name: staffUsers.name })
+    .from(staffUsers)
+    .where(eq(staffUsers.id, staffId))
+    .limit(1);
+  return user ? { staffId: user.id, name: user.name } : null;
 }
 
 /**

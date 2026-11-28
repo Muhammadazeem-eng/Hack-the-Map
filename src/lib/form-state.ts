@@ -130,9 +130,12 @@ const toNumber = (value: string): number | undefined => {
 };
 
 /** What is sent to the server. The Zod schema treats empty strings as "not given". */
-export function toPayload(values: FormValues) {
+export function toPayload(values: FormValues, includeInternal = true) {
+  const { internalNotes, contactPerson, contactEmail, ...publicValues } = values;
   return {
-    ...values,
+    ...publicValues,
+    // Internal fields are not even named in what an outside organisation sends.
+    ...(includeInternal ? { internalNotes, contactPerson, contactEmail } : {}),
     lat: toNumber(values.lat),
     lng: toNumber(values.lng),
     // React list keys are dropped; they mean nothing to the server.

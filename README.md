@@ -2,7 +2,7 @@
 
 A digital street guide for Arrels Fundació, built for the **Hack the Map** solidarity hackathon (Arrels Fundació, Python Barcelona and Capitole).
 
-> **Status:** project setup only. The repository holds a clean Next.js scaffold; no features are built yet. This README describes what we are going to build.
+> **Status:** the three blocks are built and connected: back office, public guide and PDF generation. See [TASKS.md](TASKS.md) for what is left.
 
 ## The challenge
 

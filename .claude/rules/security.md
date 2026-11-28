@@ -18,6 +18,8 @@
 - The session cookie is `httpOnly`, `sameSite=lax`, `secure` in production, and signed with `SESSION_SECRET`.
 - The sign-in error is the same for an unknown email and a wrong password.
 - There is no public sign-up route.
+- `getSession()` reads the staff row on every request, so a removed account loses access at once.
+- Sign-in is limited to 10 attempts per 15 minutes, per client address and per account (`src/lib/rate-limit.ts`).
 
 ## Input
 
@@ -25,6 +27,8 @@
 - Queries use Drizzle's parameter binding. Never build SQL from strings.
 - Render user-supplied text as text. Never use `dangerouslySetInnerHTML` with it.
 - The external form has a honeypot field and a length limit on every text field.
+- The external form accepts 10 submissions per hour per client address, and refuses new ones while more than 300 external submissions wait for review.
+- Rate-limit keys are salted hashes. Never store a raw IP address or email in `rate_limits`.
 
 ## Secrets
 
@@ -37,7 +41,19 @@
 - No analytics, tracking pixels, advertising scripts or third-party cookies on public pages.
 - The PDF route logs nothing about which filters a person chose.
 
+## Secret update links
+
+- A link holds a 192-bit random token. Staff can replace it from the resource page; the old link stops working at once.
+- Pages under `/{locale}/submit` send `Referrer-Policy: no-referrer` and `noindex`.
+
+## PDF route
+
+- Built PDFs are cached per language, filters and day, tagged like the guide, so repeated downloads cost nothing.
+- It needs no sign-in. A per-address request limit belongs in the hosting firewall, not in a table of visitor addresses.
+
 ## Headers
+
+- Every response sends `X-Content-Type-Options: nosniff`, a `Referrer-Policy` and a `Permissions-Policy`; the `X-Powered-By` header is off.
 
 - Public routes may be framed by `arrelsfundacio.org`. `/admin` may not be framed by anyone.
 - External form pages and all `/admin` pages send `noindex`.

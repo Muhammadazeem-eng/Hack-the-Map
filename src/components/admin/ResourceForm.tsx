@@ -95,7 +95,7 @@ export function ResourceForm({ mode, action, serviceTypes, initial, hidden, inte
 
   return (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-      <input type="hidden" name="payload" value={JSON.stringify(toPayload(values))} />
+      <input type="hidden" name="payload" value={JSON.stringify(toPayload(values, isStaff))} />
       {Object.entries(hidden ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

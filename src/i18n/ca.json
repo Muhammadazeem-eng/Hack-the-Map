@@ -93,5 +93,23 @@
     "notFound": "Aquest enllaç no és vàlid. Demana'n un de nou a Arrels Fundació.",
     "thanksHeading": "Gràcies. Hem rebut la informació.",
     "thanksText": "L'equip d'Arrels la revisarà. No es publica fins que la validem."
+  },
+  "pdf": {
+    "complete": "Guia completa",
+    "selection": "Selecció personalitzada",
+    "generated": "Document generat el {date}",
+    "filters": "Filtres: {filters}",
+    "mapTitle": "Mapa",
+    "legendSocial": "Serveis socials",
+    "legendOther": "Altres recursos",
+    "legendNote": "Els números del mapa són els de la llista.",
+    "resourcesTitle": "Recursos",
+    "daysRange": "{from} a {to}",
+    "and": "i",
+    "upToDate": "La informació pot canviar. Versió actualitzada:",
+    "noPosition": "No apareix al mapa.",
+    "fileName": "guia-de-carrer-arrels",
+    "busy": "Hi ha moltes descàrregues alhora. Espera uns segons i torna-ho a provar.",
+    "page": "Pàgina {page} de {total}"
   }
 }

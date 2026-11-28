@@ -8,6 +8,7 @@ import { issuesToErrors, type FormResult } from "@/lib/form-state";
 import { refreshGuide } from "@/lib/guide/cache";
 import {
   publishRevision,
+  regenerateEditToken,
   rejectRevision,
   RevisionError,
   saveRevision,
@@ -100,6 +101,14 @@ export async function setResourceActiveAction(formData: FormData): Promise<void>
   await setResourceActive(resourceId, active);
   refreshGuide();
   redirect(`/admin/resources/${resourceId}?saved=${active ? "activated" : "deactivated"}`);
+}
+
+/** Issues a new secret update link for a resource and cancels the old one. */
+export async function regenerateLinkAction(formData: FormData): Promise<void> {
+  await requireStaff();
+  const resourceId = z.uuid().parse(formData.get("resourceId"));
+  await regenerateEditToken(resourceId);
+  redirect(`/admin/resources/${resourceId}?saved=link`);
 }
 
 export async function setServiceActiveAction(formData: FormData): Promise<void> {

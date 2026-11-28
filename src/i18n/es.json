@@ -93,5 +93,23 @@
     "notFound": "Este enlace no es válido. Pide uno nuevo a Arrels Fundació.",
     "thanksHeading": "Gracias. Hemos recibido la información.",
     "thanksText": "El equipo de Arrels la revisará. No se publica hasta que la validemos."
+  },
+  "pdf": {
+    "complete": "Guía completa",
+    "selection": "Selección personalizada",
+    "generated": "Documento generado el {date}",
+    "filters": "Filtros: {filters}",
+    "mapTitle": "Mapa",
+    "legendSocial": "Servicios sociales",
+    "legendOther": "Otros recursos",
+    "legendNote": "Los números del mapa son los de la lista.",
+    "resourcesTitle": "Recursos",
+    "daysRange": "{from} a {to}",
+    "and": "y",
+    "upToDate": "La información puede cambiar. Versión actualizada:",
+    "noPosition": "No aparece en el mapa.",
+    "fileName": "guia-de-calle-arrels",
+    "busy": "Hay muchas descargas a la vez. Espera unos segundos y vuelve a probar.",
+    "page": "Página {page} de {total}"
   }
 }

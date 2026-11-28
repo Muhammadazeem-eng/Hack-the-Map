@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ExternalLink, Eye, EyeOff, RefreshCw } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import admin from "@/i18n/admin.es.json";
 import form from "@/i18n/form.es.json";
 import { getAdminResource, listServiceTypeOptions } from "@/lib/admin-queries";
 import { requireStaff } from "@/lib/auth";
-import { saveResourceAction, setResourceActiveAction, setServiceActiveAction } from "../actions";
+import { regenerateLinkAction, saveResourceAction, setResourceActiveAction, setServiceActiveAction } from "../actions";
 
 export const metadata: Metadata = { title: admin.resources.heading };
 
@@ -54,7 +54,9 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const updateLink = `${protocol}://${host}/es/submit/${resource.editToken}`;
+  // SITE_URL, when set, wins: it cannot be influenced by request headers.
+  const origin = process.env.SITE_URL?.replace(/\/$/, "") || `${protocol}://${host}`;
+  const updateLink = `${origin}/es/submit/${resource.editToken}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,6 +127,14 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
       <section className="flex flex-col gap-3 rounded-2xl border border-border-soft bg-card p-4 shadow-card md:p-6">
         <p className="text-muted-foreground">{admin.edit.updateLinkHint}</p>
         <CopyField id="update-link" label={admin.edit.updateLink} value={updateLink} />
+        <p className="text-base text-muted-foreground">{admin.edit.regenerateHint}</p>
+        <form action={regenerateLinkAction}>
+          <input type="hidden" name="resourceId" value={resource.id} />
+          <Button type="submit" variant="secondary">
+            <RefreshCw aria-hidden="true" className="size-5" />
+            {admin.edit.regenerateLink}
+          </Button>
+        </form>
       </section>
 
       <div className="flex flex-col gap-2">

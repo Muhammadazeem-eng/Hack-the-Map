@@ -93,5 +93,23 @@
     "notFound": "This link is not valid. Ask Arrels Fundació for a new one.",
     "thanksHeading": "Thank you. We have received the information.",
     "thanksText": "The Arrels team will check it. Nothing is published until we validate it."
+  },
+  "pdf": {
+    "complete": "Full guide",
+    "selection": "Personal selection",
+    "generated": "Document created on {date}",
+    "filters": "Filters: {filters}",
+    "mapTitle": "Map",
+    "legendSocial": "Social services",
+    "legendOther": "Other places",
+    "legendNote": "The numbers on the map match the list.",
+    "resourcesTitle": "Places",
+    "daysRange": "{from} to {to}",
+    "and": "and",
+    "upToDate": "Information can change. Up-to-date version:",
+    "noPosition": "Not shown on the map.",
+    "fileName": "arrels-street-guide",
+    "busy": "Many downloads are running at once. Wait a few seconds and try again.",
+    "page": "Page {page} of {total}"
   }
 }

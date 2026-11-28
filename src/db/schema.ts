@@ -126,6 +126,16 @@ export const serviceHours = pgTable(
 );
 
 /**
+ * Counters for limiting repeated requests (sign-in attempts, form submissions).
+ * The key is a scope plus a salted hash, never a raw IP address or email.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+  count: integer("count").notNull().default(1),
+});
+
+/**
  * Proposed content: a full snapshot of a resource and its services.
  * Nothing here is public until staff validate it.
  */

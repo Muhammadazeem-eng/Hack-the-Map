@@ -6,7 +6,8 @@
     "password": "Contraseña",
     "submit": "Entrar",
     "error": "El correo o la contraseña no son correctos.",
-    "missing": "Escribe tu correo y tu contraseña."
+    "missing": "Escribe tu correo y tu contraseña.",
+    "tooMany": "Demasiados intentos. Espera 15 minutos y vuelve a probar."
   },
   "nav": {
     "queue": "Pendientes de revisar",
@@ -71,7 +72,9 @@
     "servicesVisibility": "Servicios",
     "updateLink": "Enlace para que la entidad actualice sus datos",
     "updateLinkHint": "Envía este enlace a la entidad. Verá sus datos publicados y podrá proponer cambios, que llegarán aquí para revisar.",
-    "viewPublic": "Ver en la guía pública"
+    "viewPublic": "Ver en la guía pública",
+    "regenerateLink": "Crear un enlace nuevo",
+    "regenerateHint": "Si el enlace ha llegado a quien no debía, crea uno nuevo. El anterior deja de funcionar."
   },
   "review": {
     "heading": "Revisar propuesta",
@@ -97,6 +100,7 @@
     "published": "Validado y publicado en la guía.",
     "rejected": "Propuesta rechazada. La guía no ha cambiado.",
     "activated": "Activado. Vuelve a verse en la guía.",
-    "deactivated": "Desactivado. Ya no se ve en la guía."
+    "deactivated": "Desactivado. Ya no se ve en la guía.",
+    "link": "Enlace nuevo creado. El enlace anterior ya no funciona."
   }
 }

@@ -78,6 +78,9 @@ describe("stripInternalFields", () => {
   it("removes every internal field and keeps the rest", () => {
     const stripped = stripInternalFields(input);
     expect(stripped.internalNotes).toBeUndefined();
+    expect(Object.keys(stripped)).not.toContain("internalNotes");
+    expect(Object.keys(stripped)).not.toContain("contactPerson");
+    expect(Object.keys(stripped)).not.toContain("contactEmail");
     expect(stripped.contactPerson).toBeUndefined();
     expect(stripped.contactEmail).toBeUndefined();
     expect(stripped.name).toBe("Centro de prueba");

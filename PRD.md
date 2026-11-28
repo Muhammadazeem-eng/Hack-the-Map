@@ -157,6 +157,16 @@ Filters are plain links, not buttons with JavaScript, so they work on weak phone
 
 The PDF needs a map that is legible in black and white and does not depend on a map tile service. It is drawn as vector outlines of Barcelona's ten districts with numbered markers. The numbers match the numbered resource entries that follow.
 
+Details of the PDF as built:
+
+- The map zooms to the selected resources, never closer than about 3 km, so a personalised guide shows the right part of the city. Markers that would overlap are moved apart, with a thin line back to the true position.
+- Social Services are filled squares and other resources open circles, the same as on the screen.
+- District outlines come from the Ajuntament de Barcelona's open data (CC BY 4.0), simplified, in `src/data/district-outlines.ts`.
+- Opening hours are grouped ("Lunes a viernes: 9:00 a 12:00 y 15:30 a 18:30") to save paper.
+- The footer of every page shows the generation date, the address of the live guide and the page number.
+- Every page shows "Página X de Y". The page number must be positioned from the top of the page and have no fixed height: `@react-pdf/renderer` 4.9 crashes on long documents when it is anchored to the bottom, and draws nothing when it has a height. `src/lib/pdf/page-number.test.tsx` guards this.
+- The font is Atkinson Hyperlegible, shipped in `public/fonts/`.
+
 ## 5. Technology
 
 | Concern | Choice | Reason |

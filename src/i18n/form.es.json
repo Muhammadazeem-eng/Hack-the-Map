@@ -101,6 +101,8 @@
     "generic": "No se ha podido guardar. Inténtalo de nuevo.",
     "alreadyReviewed": "Esta propuesta ya fue revisada por otra persona.",
     "notFound": "No hemos encontrado este registro.",
-    "unknownType": "Uno de los tipos de servicio no existe. Elige un tipo de la lista."
+    "unknownType": "Uno de los tipos de servicio no existe. Elige un tipo de la lista.",
+    "tooMany": "Has enviado muchos formularios seguidos. Espera una hora y vuelve a probar.",
+    "queueFull": "Ahora mismo no podemos recibir más envíos. Escribe a Arrels Fundació."
   }
 }
