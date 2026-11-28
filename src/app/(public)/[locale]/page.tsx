@@ -1,12 +1,12 @@
-import { DoorOpen, Download, List, Map as MapIcon, MapPin, ShieldCheck } from "lucide-react";
+import { DoorOpen, List, Map as MapIcon, MapPin, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FilterBar } from "@/components/guide/FilterBar";
 import type { MapPoint } from "@/components/guide/GuideMap";
 import { GuideMapLoader } from "@/components/guide/GuideMapLoader";
+import { PdfDownload } from "@/components/guide/PdfDownload";
 import { ResourceList } from "@/components/guide/ResourceList";
-import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { filtersToQuery, hasFilters, numberGuide, parseFilters, parseView } from "@/lib/guide/filters";
 import { getGuide, getServiceTypes } from "@/lib/guide/queries";
@@ -89,23 +89,18 @@ async function GuideContent({
               {guide.viewMap}
             </Link>
           </nav>
-          {/* A plain link: the PDF is a file, not a page of the app. */}
-          <a
+          <PdfDownload
             href={`/api/guide/pdf${filtersToQuery(filters, { locale })}`}
-            className={buttonClasses("primary")}
-            title={hasFilters(filters) ? guide.downloadHint : guide.downloadSheetHint}
-          >
-            <Download aria-hidden="true" className="size-5" />
-            {hasFilters(filters) ? guide.downloadSelection : guide.downloadAll}
-          </a>
-          {hasFilters(filters) ? null : (
-            <a
-              href={`/api/guide/pdf${filtersToQuery(filters, { locale, layout: "a4" })}`}
-              className="inline-flex min-h-11 items-center font-bold text-primary underline"
-            >
-              {guide.downloadA4}
-            </a>
-          )}
+            fields={{ locale, types: filters.types.join(","), districts: filters.districts.join(",") }}
+            label={hasFilters(filters) ? guide.downloadSelection : guide.downloadAll}
+            hint={hasFilters(filters) ? guide.downloadHint : guide.downloadSheetHint}
+            includeLabel={guide.includeMyPosition}
+            a4={
+              hasFilters(filters)
+                ? undefined
+                : { href: `/api/guide/pdf${filtersToQuery(filters, { locale, layout: "a4" })}`, label: guide.downloadA4 }
+            }
+          />
         </div>
       </div>
 
@@ -118,7 +113,14 @@ async function GuideContent({
             points={points}
             label={guide.mapHeading}
             detailsLabel={guide.seeDetails}
-            locate={{ button: guide.showMyLocation, marker: guide.youAreHere }}
+            locate={{
+              button: guide.showMyLocation,
+              marker: guide.youAreHere,
+              setOnMap: guide.setOnMap,
+              usePoint: guide.usePoint,
+              cancel: guide.cancelSetOnMap,
+              pickHint: guide.setOnMapHint,
+            }}
             className="h-[70vh] lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]"
           />
         </div>
