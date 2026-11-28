@@ -12,6 +12,7 @@ import { format, localeTags, pick, type Dictionary, type Locale } from "@/lib/i1
 import { a4MapHeight, MAP_WIDTH } from "@/lib/pdf/map-size";
 import { A4Map } from "@/lib/pdf/A4Map";
 import type { StreetMap } from "@/lib/pdf/PrintMap";
+import { formatDistance } from "@/lib/guide/nearby";
 import { styles } from "@/lib/pdf/styles";
 import type { PrintPosition } from "@/lib/validation/print-position";
 
@@ -35,7 +36,8 @@ const hasLogo = existsSync(LOGO);
 export type GuideDocumentProps = {
   locale: Locale;
   dictionary: Dictionary;
-  items: NumberedResource[];
+  /** In list order. With a starting point each carries its distance (arrangeNearby). */
+  items: ListItem[];
   filters: GuideFilters;
   serviceTypes: ServiceTypeInfo[];
   generatedAt: Date;
@@ -45,6 +47,8 @@ export type GuideDocumentProps = {
   streetMap?: StreetMap | null;
   /** "You are here" on the map, only when the visitor chose to include it. Never stored. */
   position?: PrintPosition | null;
+  /** Set when the list is ordered by distance from the starting point (arrangeNearby). */
+  nearby?: { radiusKm: number | null } | null;
 };
 
 /** "Lunes a viernes: 9:00 a 12:00 y 15:30 a 18:30", one line per group of days. */
@@ -129,8 +133,14 @@ function ServiceBlock({ service, locale, dictionary }: { service: PublicService;
   );
 }
 
-function Entry({ item, locale, dictionary }: { item: NumberedResource; locale: Locale; dictionary: Dictionary }) {
-  const { resource: text, pdf } = dictionary;
+type ListItem = NumberedResource & { distanceKm?: number | null };
+
+function Entry({ item, locale, dictionary }: { item: ListItem; locale: Locale; dictionary: Dictionary }) {
+  const { resource: text, pdf, guide } = dictionary;
+  const distance =
+    item.distanceKm === undefined || item.distanceKm === null
+      ? ""
+      : ` · ${format(guide.distanceAway, { distance: formatDistance(item.distanceKm, locale) })}`;
   const { resource, number, kind } = item;
   const how = pick(resource.howToGetThere, locale);
   const notes = pick(resource.notes, locale);
@@ -150,6 +160,7 @@ function Entry({ item, locale, dictionary }: { item: NumberedResource; locale: L
           <Text style={styles.line}>
             {resource.address}
             {resource.postalCode ? `, ${resource.postalCode}` : ""} · {districtName(resource.district)}
+            {distance}
           </Text>
           {how ? (
             <Text style={styles.line}>
@@ -195,6 +206,7 @@ export function GuideDocument({
   guideUrl,
   streetMap,
   position,
+  nearby,
 }: GuideDocumentProps) {
   const { site, guide, pdf } = dictionary;
   const social = items.filter((item) => item.kind === "social");
@@ -217,6 +229,12 @@ export function GuideDocument({
     .filter(Boolean)
     .join(" · ");
   const centredOn = filters.districts.map(districtName).join(", ");
+  const nearbyText = nearby
+    ? nearby.radiusKm === null
+      ? guide.nearestFirst
+      : format(guide.nearestWithin, { distance: formatDistance(nearby.radiusKm, locale) })
+    : "";
+  const nearbyLine = nearbyText.charAt(0).toUpperCase() + nearbyText.slice(1);
   const personalised = hasFilters(filters);
 
   return (
@@ -237,6 +255,7 @@ export function GuideDocument({
           <Text style={styles.metaStrong}>{personalised ? pdf.selection : pdf.complete}</Text>
           {personalised ? <Text>{format(pdf.filters, { filters: filterText })}</Text> : null}
           {centredOn ? <Text>{format(pdf.centredOn, { districts: centredOn })}</Text> : null}
+          {nearby ? <Text>{nearbyLine}</Text> : null}
           <Text>{format(pdf.generated, { date })}</Text>
         </View>
         <Text style={styles.notice}>{site.directAccess}</Text>

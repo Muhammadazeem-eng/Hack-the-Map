@@ -2,6 +2,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { cacheTag } from "next/cache";
 import { GUIDE_TAG } from "@/lib/guide/cache";
 import { filtersToQuery, hasFilters, numberGuide, type GuideFilters } from "@/lib/guide/filters";
+import { arrangeNearby, parseRadius, RADIUS_FIELD } from "@/lib/guide/nearby";
 import { getGuide, getServiceTypes } from "@/lib/guide/queries";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { GuideDocument } from "@/lib/pdf/GuideDocument";
@@ -39,6 +40,7 @@ async function renderGuidePdf(
   origin: string,
   layout: Layout,
   position: PrintPosition | null,
+  radiusKm: number | null = null,
 ): Promise<string> {
   const [dictionary, guide, serviceTypes] = await Promise.all([
     getDictionary(locale),
@@ -46,7 +48,17 @@ async function renderGuidePdf(
     getServiceTypes(),
   ]);
 
-  const items = numberGuide(guide);
+  // With a starting point, the list is nearest first and leaves out places beyond
+  // the radius, numbered exactly as on the screen (arrangeNearby is shared).
+  const numbered = numberGuide(guide);
+  const items = position
+    ? arrangeNearby(
+        numbered,
+        ({ resource }) => (resource.lat === null || resource.lng === null ? null : { lat: resource.lat, lng: resource.lng }),
+        position,
+        radiusKm,
+      )
+    : numbered;
   // Midday, so the date is the same in every time zone.
   const generatedAt = new Date(`${day}T12:00:00Z`);
   // The address of this selection on screen. A single printed resource points to the whole guide.
@@ -81,6 +93,7 @@ async function renderGuidePdf(
       generatedAt={generatedAt}
       guideUrl={guideUrl}
       position={position}
+      nearby={position ? { radiusKm } : null}
     />,
   );
   return buffer.toString("base64");
@@ -125,7 +138,7 @@ async function respond(request: Request, fields: PdfFields, position: PrintPosit
     // "busy, try again" into a plain server error.
     const base64 = await runLimited(() =>
       position
-        ? renderGuidePdf(locale, filters, day, origin, layout, position)
+        ? renderGuidePdf(locale, filters, day, origin, layout, position, parseRadius(fields[RADIUS_FIELD]))
         : buildGuidePdf(locale, filters, day, origin, layout),
     );
     pdf = Buffer.from(base64, "base64");
